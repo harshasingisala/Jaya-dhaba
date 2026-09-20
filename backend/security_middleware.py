@@ -58,10 +58,15 @@ def init_security_middleware(app: Flask):
                 return global_limit
 
         # Reject non-JSON API mutations with a body before route code parses it.
+        is_exempt = any(request.path.startswith(p) for p in (
+            "/api/payments/webhook", 
+            "/api/csp-report", 
+            "/api/v1/omnichannel/webhook"
+        ))
         if (
             request.method not in ("GET", "HEAD", "OPTIONS", "TRACE")
             and request.path.startswith("/api/")
-            and request.path not in ("/api/payments/webhook", "/api/csp-report")
+            and not is_exempt
             and (request.content_length or 0) > 0
             and request.mimetype not in {"application/json", "text/json"}
         ):
@@ -70,7 +75,14 @@ def init_security_middleware(app: Flask):
         # 2. CSRF Protection (Double Submit Cookie)
         if request.method not in ("GET", "HEAD", "OPTIONS", "TRACE"):
             # Webhooks are authenticated by provider signatures; chat remains public but rate limited.
-            if request.path not in ("/api/payments/webhook", "/api/csp-report", "/api/jaya-concierge", "/api/chat", "/api/chat/"):
+            csrf_exempt_prefixes = (
+                "/api/payments/webhook",
+                "/api/csp-report",
+                "/api/jaya-concierge",
+                "/api/chat",
+                "/api/v1/omnichannel/webhook"
+            )
+            if not any(request.path.startswith(prefix) for prefix in csrf_exempt_prefixes):
                 cookie_token = request.cookies.get(CSRF_COOKIE)
                 header_token = request.headers.get(CSRF_HEADER)
                 

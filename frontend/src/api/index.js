@@ -130,7 +130,6 @@ function logDevWarning(message, err) {
 function handleExpiredSession() {
   if (redirectingToLogin) return;
   if (window.location.pathname.startsWith('/admin/login')) return;
-  if (!sessionStorage.getItem(SESSION_KEY)) return;
 
   redirectingToLogin = true;
   clearAuthSession();
@@ -189,6 +188,18 @@ export async function request(path, options = {}) {
     'Content-Type': 'application/json',
     ...(fetchOptions.headers || {}),
   };
+  
+  const ctx = window.__JAYA_ACTIVE_CONTEXT__;
+  let currentEpoch = undefined;
+  
+  if (ctx) {
+    if (ctx['X-Tenant-Id']) headers['X-Tenant-Id'] = ctx['X-Tenant-Id'];
+    if (ctx['X-Group-Id']) headers['X-Group-Id'] = ctx['X-Group-Id'];
+    if (ctx['X-Brand-Id']) headers['X-Brand-Id'] = ctx['X-Brand-Id'];
+    if (ctx['X-Outlet-Id']) headers['X-Outlet-Id'] = ctx['X-Outlet-Id'];
+    currentEpoch = ctx.epoch;
+  }
+
   const token = getAuthToken();
   if (token && isTokenExpired(token)) {
     handleExpiredSession();
@@ -210,6 +221,13 @@ export async function request(path, options = {}) {
     return response;
   };
   let res = await makeFetch();
+  
+  if (currentEpoch !== undefined && window.__JAYA_ACTIVE_CONTEXT__ && currentEpoch !== window.__JAYA_ACTIVE_CONTEXT__.epoch) {
+    const err = new Error('Stale request aborted due to context switch');
+    err.name = 'AbortError';
+    throw err;
+  }
+  
   const payload = await res.json().catch((err) => {
     logDevWarning('Unable to parse API response JSON.', err);
     return {};
@@ -392,6 +410,34 @@ function normalizeReservationPayload(payload = {}) {
 const api = {
   request,
   refreshSession,
+
+  get: async (path, options = {}) => {
+    const res = await request(path, { ...options, method: 'GET' });
+    return typeof res === 'object' && res !== null ? { data: res, ...res } : { data: res };
+  },
+
+  post: async (path, body, options = {}) => {
+    const res = await request(path, {
+      ...options,
+      method: 'POST',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    return typeof res === 'object' && res !== null ? { data: res, ...res } : { data: res };
+  },
+
+  patch: async (path, body, options = {}) => {
+    const res = await request(path, {
+      ...options,
+      method: 'PATCH',
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+    return typeof res === 'object' && res !== null ? { data: res, ...res } : { data: res };
+  },
+
+  delete: async (path, options = {}) => {
+    const res = await request(path, { ...options, method: 'DELETE' });
+    return typeof res === 'object' && res !== null ? { data: res, ...res } : { data: res };
+  },
 
   getMenu: async (tableParam = '') => {
     if (USE_DEV_CUSTOMER_FALLBACKS && !tableParam) return DEV_MENU_ITEMS.map(normalizeMenuItem);
@@ -813,6 +859,16 @@ const api = {
     return request('/api/admin/flush', { method: 'POST' });
   },
 
+  // ENTERPRISE APIs
+  getEnterpriseCommandCenter: async () => {
+    return request('/api/v1/enterprise/command-center');
+  },
+
+  getEnterpriseGroupPnl: async (month) => {
+    const query = month ? `?month=${encodeURIComponent(month)}` : '';
+    return request(`/api/v1/enterprise/group-pnl${query}`);
+  },
+
   getSettings: async () => {
     return request('/api/admin/settings');
   },
@@ -962,6 +1018,232 @@ const api = {
     });
   },
 
+  // POS Endpoints
+  getPosCurrentShift: async () => {
+    return request('/api/pos/shifts/current');
+  },
+
+  openPosShift: async (payload) => {
+    return request('/api/pos/shifts/open', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  closePosShift: async (payload) => {
+    return request('/api/pos/shifts/close', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPosMenu: async () => {
+    return request('/api/pos/menu');
+  },
+
+  getPosTables: async () => {
+    return request('/api/pos/tables');
+  },
+
+  createPosOrder: async (payload) => {
+    return request('/api/pos/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  settlePosOrder: async (orderId, payload) => {
+    return request(`/api/pos/orders/${orderId}/settle`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  createPosOrderSplits: async (orderId, payload) => {
+    return request(`/api/pos/orders/${orderId}/splits`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPosOrderSplits: async (orderId) => {
+    return request(`/api/pos/orders/${orderId}/splits`);
+  },
+
+  deletePosOrderSplits: async (orderId) => {
+    return request(`/api/pos/orders/${orderId}/splits`, {
+      method: 'DELETE',
+    });
+  },
+
+  createPosOrderPayment: async (orderId, payload) => {
+    return request(`/api/pos/orders/${orderId}/payments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getPosOrderPayments: async (orderId) => {
+    return request(`/api/pos/orders/${orderId}/payments`);
+  },
+
+  refundPosPayment: async (paymentId, payload) => {
+    return request(`/api/pos/payments/${paymentId}/refund`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getRecentPosOrders: async () => {
+    return request('/api/pos/recent');
+  },
+
+  // ==========================================
+  // PHASE 3B: INVENTORY, RECIPES & PROCUREMENT
+  // ==========================================
+  getRawMaterials: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/inventory/materials${qs ? `?${qs}` : ''}`);
+  },
+
+  createRawMaterial: async (data) => {
+    return request('/api/inventory/materials', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getInventoryBatches: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/inventory/batches${qs ? `?${qs}` : ''}`);
+  },
+
+  getInventoryValuation: async () => {
+    return request('/api/inventory/valuation');
+  },
+
+  getLowStockAlerts: async () => {
+    return request('/api/inventory/low-stock');
+  },
+
+  getStockTransactions: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/inventory/transactions${qs ? `?${qs}` : ''}`);
+  },
+
+  recordStockAdjustment: async (data) => {
+    return request('/api/inventory/adjustments', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  recordWastage: async (data) => {
+    return request('/api/inventory/wastage', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getStockCountSessions: async () => {
+    return request('/api/inventory/stock-counts');
+  },
+
+  createStockCountSession: async (data) => {
+    return request('/api/inventory/stock-counts', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  recordStockCountItem: async (sessionId, data) => {
+    return request(`/api/inventory/stock-counts/${sessionId}/items`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  finalizeStockCountSession: async (sessionId, data = {}) => {
+    return request(`/api/inventory/stock-counts/${sessionId}/finalize`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Recipes & Food Costing
+  getRecipes: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/recipes${qs ? `?${qs}` : ''}`);
+  },
+
+  createRecipe: async (data) => {
+    return request('/api/recipes', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getRecipeDetail: async (recipeId) => {
+    return request(`/api/recipes/${recipeId}`);
+  },
+
+  createRecipeVersion: async (recipeId, data) => {
+    return request(`/api/recipes/${recipeId}/versions`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getRecipeCost: async (recipeId) => {
+    return request(`/api/recipes/${recipeId}/cost`);
+  },
+
+  getMenuEngineeringMatrix: async () => {
+    return request('/api/recipes/menu-engineering');
+  },
+
+  // Procurement
+  getSuppliers: async () => {
+    return request('/api/procurement/suppliers');
+  },
+
+  createSupplier: async (data) => {
+    return request('/api/procurement/suppliers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getPurchaseOrders: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/procurement/purchase-orders${qs ? `?${qs}` : ''}`);
+  },
+
+  createPurchaseOrder: async (data) => {
+    return request('/api/procurement/purchase-orders', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  transitionPurchaseOrderStatus: async (poId, status) => {
+    return request(`/api/procurement/purchase-orders/${poId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  getGoodsReceipts: async () => {
+    return request('/api/procurement/goods-receipts');
+  },
+
+  processGoodsReceipt: async (data) => {
+    return request('/api/procurement/goods-receipts', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
   submitContact: async (payload) => {
     if (USE_DEV_CUSTOMER_FALLBACKS) {
       return { success: true, data: { ...payload, offlinePreview: true } };
@@ -994,6 +1276,107 @@ const api = {
 
   applyCoupon: async () => {
     throw new Error('Code not recognized by the vault.');
+  },
+
+  // Phase 3C: Customer 360 & Identity
+  getCustomers: async (q = '') => {
+    return request(`/api/customers${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+  },
+
+  getCustomer: async (id) => {
+    return request(`/api/customers/${id}`);
+  },
+
+  updateCustomer: async (id, data) => {
+    return request(`/api/customers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  mergeCustomers: async (sourceId, targetId) => {
+    return request('/api/customers/merge', {
+      method: 'POST',
+      body: JSON.stringify({ source_id: sourceId, target_id: targetId }),
+    });
+  },
+
+  // Phase 3C: Tiered Loyalty & Ledger
+  getLoyaltyPolicy: async () => {
+    return request('/api/loyalty/policy');
+  },
+
+  getLoyaltyLedger: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/loyalty/ledger${qs ? `?${qs}` : ''}`);
+  },
+
+  adjustLoyaltyPoints: async (data) => {
+    return request('/api/loyalty/adjust', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  // Phase 3C: Coupons & Marketing Campaigns
+  getCoupons: async () => {
+    return request('/api/coupons');
+  },
+
+  validateCoupon: async (code, subtotalPaise) => {
+    return request('/api/coupons/validate', {
+      method: 'POST',
+      body: JSON.stringify({ code, subtotal_paise: subtotalPaise }),
+    });
+  },
+
+  getCampaigns: async () => {
+    return request('/api/campaigns');
+  },
+
+  createCampaign: async (data) => {
+    return request('/api/campaigns', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getSegments: async () => {
+    return request('/api/segments');
+  },
+
+  createSegment: async (data) => {
+    return request('/api/segments', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  evaluateSegment: async (segmentId) => {
+    return request(`/api/segments/${segmentId}/evaluate`, {
+      method: 'POST',
+    });
+  },
+
+  // Phase 3C: Growth Analytics & RFM
+  getGrowthOverview: async () => {
+    return request('/api/growth/overview');
+  },
+
+  getGrowthLoyalty: async () => {
+    return request('/api/growth/loyalty');
+  },
+
+  getGrowthCoupons: async () => {
+    return request('/api/growth/coupons');
+  },
+
+  getGrowthCampaigns: async () => {
+    return request('/api/growth/campaigns');
+  },
+
+  getGrowthRfm: async () => {
+    return request('/api/growth/rfm');
   },
 
   getSupabase: async () => {

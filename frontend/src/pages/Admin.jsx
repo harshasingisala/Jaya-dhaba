@@ -9,16 +9,28 @@ import { getAdminAudioCtx, installAdminAudioUnlock, playNewOrderSound, playWaite
 
 // Sub-views (Lazy Loaded for performance)
 const DashboardHome = React.lazy(() => import('./Admin/views/DashboardHome'));
+const EnterpriseCommandCenter = React.lazy(() => import('./Admin/views/EnterpriseCommandCenter'));
 const ReservationsManager = React.lazy(() => import('./Admin/views/ReservationsManager'));
 const OrdersManager = React.lazy(() => import('./Admin/views/OrdersManager'));
 const MenuManager = React.lazy(() => import('./Admin/views/MenuManager'));
 const QRTableManager = React.lazy(() => import('./Admin/views/QRTableManager'));
+const FloorLayoutView = React.lazy(() => import('./Admin/views/FloorLayoutView'));
 const SettingsManager = React.lazy(() => import('./Admin/views/SettingsManager'));
 const AnalyticsView = React.lazy(() => import('./Admin/views/AnalyticsView'));
 const RevenueCommandCenter = React.lazy(() => import('./Admin/views/RevenueCommandCenter'));
 const KitchenDisplay = React.lazy(() => import('./Admin/views/KitchenDisplay'));
+const FastPOS = React.lazy(() => import('./Admin/views/FastPOS'));
 const DailyReport = React.lazy(() => import('./Admin/views/DailyReport'));
 const InboxManager = React.lazy(() => import('./Admin/views/InboxManager'));
+const InventoryCommandCenter = React.lazy(() => import('./Admin/views/InventoryCommandCenter'));
+const RecipeBuilder = React.lazy(() => import('./Admin/views/RecipeBuilder'));
+const ProcurementManager = React.lazy(() => import('./Admin/views/ProcurementManager'));
+const StockCountManager = React.lazy(() => import('./Admin/views/StockCountManager'));
+// Phase 3C Views
+const CustomerCommandCenter = React.lazy(() => import('./Admin/views/CustomerCommandCenter'));
+const LoyaltyManager = React.lazy(() => import('./Admin/views/LoyaltyManager'));
+const CampaignBuilder = React.lazy(() => import('./Admin/views/CampaignBuilder'));
+const GrowthAnalytics = React.lazy(() => import('./Admin/views/GrowthAnalytics'));
 
 export { getAdminAudioCtx, playNewOrderSound, playWaiterCallSound };
 
@@ -79,6 +91,18 @@ export default function Admin() {
     );
   }
 
+  if (location.pathname === '/admin/pos') {
+    return (
+      <div className="bg-[#FAF9F6] min-h-screen text-heritage-espresso font-sans">
+        <PageMeta title="Counter POS" description="Jaya Dhaba Counter Billing POS." url="/admin/pos" robots="noindex, nofollow" />
+        <ToastContainer toasts={toasts} />
+        <Suspense fallback={<div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center text-heritage-espresso font-serif italic">Loading POS...</div>}>
+          <FastPOS />
+        </Suspense>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-dvh bg-[#FAF9F6] text-heritage-espresso font-sans relative overflow-x-hidden">
       <PageMeta
@@ -106,16 +130,27 @@ export default function Admin() {
           <Suspense fallback={<div>Loading...</div>}>
             <Routes>
               <Route path="/" element={<DashboardHome />} />
+              <Route path="/enterprise" element={<EnterpriseCommandCenter />} />
               <Route path="/reservations" element={<ReservationsManager />} />
               <Route path="/orders" element={<OrdersManager />} />
-              <Route path="/tables" element={<QRTableManager />} />
+              <Route path="/tables" element={<FloorLayoutView />} />
               <Route path="/menu" element={<MenuManager />} />
               <Route path="/settings" element={<SettingsManager />} />
               <Route path="/analytics" element={<AnalyticsView />} />
               <Route path="/reports" element={<DailyReport />} />
               <Route path="/inbox" element={<InboxManager />} />
               <Route path="/kitchen" element={<KitchenDisplay />} />
+              <Route path="/pos" element={<FastPOS />} />
               <Route path="/revenue" element={<RevenueCommandCenter />} />
+              <Route path="/inventory" element={<InventoryCommandCenter />} />
+              <Route path="/recipes" element={<RecipeBuilder />} />
+              <Route path="/procurement" element={<ProcurementManager />} />
+              <Route path="/stock-counts" element={<StockCountManager />} />
+              {/* Phase 3C Routes */}
+              <Route path="/customers" element={<CustomerCommandCenter />} />
+              <Route path="/loyalty" element={<LoyaltyManager />} />
+              <Route path="/campaigns" element={<CampaignBuilder />} />
+              <Route path="/growth" element={<GrowthAnalytics />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

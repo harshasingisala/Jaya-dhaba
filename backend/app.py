@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlparse
 
-from flask import Flask, jsonify, request
+from flask import Flask, g, jsonify, request
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from dotenv import load_dotenv
@@ -195,9 +195,9 @@ def create_app(overrides: dict | None = None) -> Flask:
         if injection_error is not None:
             return injection_error
         length_error = _validate_public_input_lengths()
-        if length_error is not None:
-            return length_error
         optional_user()
+        from request_context import resolve_request_context
+        resolve_request_context(getattr(g, "current_user", None))
 
     @app.after_request
     def security_headers(response):
@@ -275,6 +275,36 @@ def create_app(overrides: dict | None = None) -> Flask:
     @app.errorhandler(403)
     def forbidden(_error):
         return jsonify({"success": False, "message": "Forbidden access", "data": {}, "errors": []}), 403
+
+    from request_context import (
+        TenantAccessDeniedError,
+        OutletAccessDeniedError,
+        DeviceRevokedError,
+    )
+    from isolation import (
+        OwnershipInvariantViolationError,
+        TenantIsolationViolationError,
+    )
+
+    @app.errorhandler(TenantAccessDeniedError)
+    def handle_tenant_denied(error: TenantAccessDeniedError):
+        return jsonify({"success": False, "message": error.message, "data": {}, "errors": ["tenant_access_denied"]}), 403
+
+    @app.errorhandler(OutletAccessDeniedError)
+    def handle_outlet_denied(error: OutletAccessDeniedError):
+        return jsonify({"success": False, "message": error.message, "data": {}, "errors": ["outlet_access_denied"]}), 403
+
+    @app.errorhandler(DeviceRevokedError)
+    def handle_device_revoked(error: DeviceRevokedError):
+        return jsonify({"success": False, "message": error.message, "data": {}, "errors": ["device_revoked"]}), 403
+
+    @app.errorhandler(TenantIsolationViolationError)
+    def handle_isolation_violation(error: TenantIsolationViolationError):
+        return jsonify({"success": False, "message": error.message, "data": {}, "errors": ["tenant_isolation_violation"]}), 403
+
+    @app.errorhandler(OwnershipInvariantViolationError)
+    def handle_invariant_violation(error: OwnershipInvariantViolationError):
+        return jsonify({"success": False, "message": error.message, "data": {}, "errors": ["ownership_invariant_violation"]}), 400
 
     @app.errorhandler(429)
     def rate_limit(_error):
@@ -388,6 +418,52 @@ def create_app(overrides: dict | None = None) -> Flask:
                 replace_existing=True,
                 misfire_grace_time=300,
             )
+
+            # Phase 4 — JayaAI Nightly Batch Jobs
+            def _nightly_menu_engineering():
+                """Refresh co-occurrence matrix for smart upselling."""
+                if not _IS_PRIMARY:
+                    return
+                with app.app_context():
+                    try:
+                        from services.menu_engineering import MenuEngineeringEngine
+                        from db import get_db
+                        with get_db() as session:
+                            MenuEngineeringEngine.compute_co_occurrence(session)
+                        app.logger.info("APScheduler: menu engineering co-occurrence refreshed")
+                    except Exception as exc:
+                        app.logger.error("APScheduler: menu engineering failed — %s", exc)
+
+            def _nightly_churn_scoring():
+                """Recompute churn risk scores for all customers."""
+                if not _IS_PRIMARY:
+                    return
+                with app.app_context():
+                    try:
+                        from services.jaya_ai import ChurnPredictor
+                        from db import get_db
+                        with get_db() as session:
+                            updated = ChurnPredictor.compute_churn_scores(session)
+                            session.commit()
+                        app.logger.info("APScheduler: churn scoring completed — %d customers scored", updated)
+                    except Exception as exc:
+                        app.logger.error("APScheduler: churn scoring failed — %s", exc)
+
+            _scheduler.add_job(
+                _nightly_menu_engineering,
+                CronTrigger(hour=2, minute=0),
+                id="menu_engineering",
+                replace_existing=True,
+                misfire_grace_time=600,
+            )
+            _scheduler.add_job(
+                _nightly_churn_scoring,
+                CronTrigger(hour=3, minute=0),
+                id="churn_scoring",
+                replace_existing=True,
+                misfire_grace_time=600,
+            )
+
             _scheduler.start()
             atexit.register(_scheduler.shutdown)
             app.logger.info("APScheduler: initialized on primary worker (id=%d)", _WORKER_ID)

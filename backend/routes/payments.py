@@ -28,6 +28,8 @@ from qr_sessions import get_table_session
 from routes.orders import allocate_order_number, serialize_order
 from services.billing import calculate_order_totals
 from services.portion_pricing import resolve_unit_price
+from services import loyalty_engine as _loyalty_engine
+from services import customer_engine as _customer_engine
 
 
 bp = Blueprint("payments", __name__, url_prefix="/api")
@@ -887,7 +889,26 @@ def verify_payment():
                         points = max(0, int(order.total or 0) // 10)
                         user_row = session.execute(select(User).filter_by(id=order.user_id)).scalar_one_or_none()
                         if user_row and points > 0:
-                            user_row.loyalty_points += points
+                            # Phase 3C authoritative path: earn via loyalty_engine
+                            from sqlalchemy import select as _sel
+                            from models import Customer as _Cust
+                            cust = session.execute(
+                                _sel(_Cust).where(_Cust.user_id == order.user_id,
+                                                  _Cust.tenant_id == order.tenant_id)
+                            ).scalar_one_or_none()
+                            if cust is not None:
+                                _loyalty_engine.earn_points(
+                                    session,
+                                    tenant_id=order.tenant_id,
+                                    customer_id=cust.id,
+                                    order_id=order.id,
+                                    net_paid_paise=int(order.total or 0),
+                                    idempotency_key=f"earn:razorpay:{order.id}",
+                                    user_id=order.user_id,
+                                )
+                            else:
+                                # Legacy path for users without Customer record
+                                user_row.loyalty_points += points
                     audit(session, "payment.completed", "order", order.id, _order_audit_payload({"id": order.id, "order_number": order.order_number}, source="verify", razorpay_payment_id=payment_id, razorpay_order_id=razorpay_order_id, amount=order.total))
                     result = {"status": "processed", "order_id": order.id}
                 session.commit()

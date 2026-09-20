@@ -1,0 +1,749 @@
+[
+  {
+    "index": 14,
+    "name": "Chilli Egg",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "chilli_egg.jpg",
+    "target_image_url": "/assets/food/chilli_egg.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Indian-Chinese Chilli Egg. Halved hard-boiled eggs with golden crispy battered crust tossed in a glossy, dark spicy Indo-Chinese chilli sauce with diced bell peppers, red onions, slit green chilies, and fresh chopped spring onions. Plated on a modern dark matte ceramic dish, warm restaurant lighting, shallow depth of field, 4k food styling."
+  },
+  {
+    "index": 15,
+    "name": "Chilli Mushroom",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "chilli_mushroom.jpg",
+    "target_image_url": "/assets/food/chilli_mushroom.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Chilli Mushroom. Crisp fried button mushrooms coated in a glossy, savory, and spicy Indo-Chinese sauce with green bell peppers, spring onions, and garlic. Plated on an artisanal dark slate platter, warm ambient lighting."
+  },
+  {
+    "index": 16,
+    "name": "Chilli Paneer",
+    "records_count": 2,
+    "current_image_url": "/paneer.png",
+    "target_filename": "chilli_paneer.jpg",
+    "target_image_url": "/assets/food/chilli_paneer.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Chilli Paneer dry starter. Crispy golden paneer cubes tossed in a fiery Indo-Chinese chilli-garlic sauce with crunchy capsicum, onions, and spring onion greens. Garnished elegantly on a black ceramic plate."
+  },
+  {
+    "index": 17,
+    "name": "Chk. Clear Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "chicken_clear_soup.jpg",
+    "target_image_url": "/assets/food/chicken_clear_soup.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Clear Soup. Steaming hot, crystal clear golden chicken broth with tender shredded chicken pieces, finely sliced carrots, celery, and freshly cracked black pepper. Served in a white porcelain soup bowl with a ceramic spoon on a rustic wooden table."
+  },
+  {
+    "index": 18,
+    "name": "Chk. Lemon Coriander Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "chicken_lemon_coriander_soup.jpg",
+    "target_image_url": "/assets/food/chicken_lemon_coriander_soup.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Lemon Coriander Soup. Fragrant light chicken soup infused with freshly squeezed lemon juice, vibrant fresh green coriander leaves, shredded chicken, and mild spices. Served in a stylish bowl with lemon wedge garnish."
+  },
+  {
+    "index": 19,
+    "name": "Chk. Manchuria",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "chicken_manchuria.jpg",
+    "target_image_url": "/assets/food/chicken_manchuria.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Chicken Manchurian dry. Crispy fried chicken balls tossed in a thick, tangy, sweet and spicy dark Manchurian sauce with minced ginger, garlic, and fresh scallions. Plated on a dark ceramic platter."
+  },
+  {
+    "index": 20,
+    "name": "Chk. Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "chicken_noodles.jpg",
+    "target_image_url": "/assets/food/chicken_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Hakka Noodles. Wok-tossed thin egg noodles with shredded seasoned chicken breast, julienned carrots, shredded cabbage, capsicum, and spring onions. Served piping hot in an Asian bowl with chopsticks, steam rising."
+  },
+  {
+    "index": 21,
+    "name": "Chk. Sweet Corn Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "chicken_sweet_corn_soup.jpg",
+    "target_image_url": "/assets/food/chicken_sweet_corn_soup.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Sweet Corn Soup. Creamy velvety sweet corn soup with minced chicken, tender yellow corn kernels, and silky egg ribbons. Garnished with cracked pepper and spring onions in a deep ceramic bowl."
+  },
+  {
+    "index": 22,
+    "name": "Chk.Drumstick",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "chicken_drumstick.jpg",
+    "target_image_url": "/assets/food/chicken_drumstick.jpg",
+    "recommended_prompt": "Professional food photography of Indo-Chinese Tangdi / Chicken Drumsticks starter. Crispy batter-fried whole chicken drumsticks coated with a spicy, glistening red schezwan glaze, foil wrapped on bone ends, garnished with cilantro on a wooden serving board."
+  },
+  {
+    "index": 23,
+    "name": "Chk.Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "chicken_fried_rice.jpg",
+    "target_image_url": "/assets/food/chicken_fried_rice.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Chicken Fried Rice. Fluffy jasmine rice grains tossed in a hot wok with shredded chicken, scrambled eggs, finely diced carrots, beans, and spring onions. Served in a wide bowl, steam rising."
+  },
+  {
+    "index": 24,
+    "name": "Chk.Hongkong Rice",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "chk_hongkong_rice.jpg",
+    "target_image_url": "/assets/food/chk_hongkong_rice.jpg",
+    "recommended_prompt": "Professional food photography of Hong Kong Chicken Fried Rice. Savory spiced stir-fried rice loaded with tender chicken bites, cashew nuts, dried red chilies, and crisp mixed vegetables in a distinct sweet and spicy soya glaze. Plated on a dark plate."
+  },
+  {
+    "index": 25,
+    "name": "Chk.hot n Sour Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "chicken_hot_sour_soup.jpg",
+    "target_image_url": "/assets/food/chicken_hot_sour_soup.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Hot and Sour Soup. Rich, thick spicy and sour dark broth with shredded chicken, black mushrooms, tofu strips, and bamboo shoots, finished with chili oil and fresh cilantro in a dark Asian soup bowl."
+  },
+  {
+    "index": 26,
+    "name": "Chk.Lolypop",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "chicken_lollipop.jpg",
+    "target_image_url": "/assets/food/chicken_lollipop.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Chicken Lollipop dry. French-trimmed chicken wings shaped into lollipops, deep fried to a bright red crispy finish with spicy seasoning, aluminum foil wrapped on the bones. Served with schezwan dip and lemon slices."
+  },
+  {
+    "index": 27,
+    "name": "Chk.Manchow Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "chicken_manchow_soup.jpg",
+    "target_image_url": "/assets/food/chicken_manchow_soup.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Manchow Soup. Spicy and pungent dark brown chicken soup loaded with garlic, ginger, chopped vegetables, and shredded chicken, topped with a generous mound of golden crispy fried noodles. Served in a black bowl."
+  },
+  {
+    "index": 28,
+    "name": "Chk.Schezwan Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "chicken_schezwan_noodles.jpg",
+    "target_image_url": "/assets/food/chicken_schezwan_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Schezwan Noodles. Fiery red wok-tossed noodles with chicken morsels, bell peppers, carrots, and spring onions tossed in spicy homemade schezwan sauce. Served in a dark bowl with chopsticks."
+  },
+  {
+    "index": 29,
+    "name": "Chk.Shanghai Roll",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "chicken_shanghai_roll.jpg",
+    "target_image_url": "/assets/food/chicken_shanghai_roll.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Shanghai Spring Rolls. Crisp, light-golden fried pastry rolls sliced diagonally revealing seasoned minced chicken and vegetable filling. Served with sweet chili dipping sauce and a fresh herb garnish."
+  },
+  {
+    "index": 30,
+    "name": "Chk.Singapore Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "chicken_singapore_noodles.jpg",
+    "target_image_url": "/assets/food/chicken_singapore_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Singapore Noodles. Yellow curry-spiced thin rice vermicelli noodles tossed with shredded chicken, scrambled egg ribbons, julienned red peppers, onions, and scallions in a wok."
+  },
+  {
+    "index": 31,
+    "name": "Chk.Spring Roll",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "chicken_spring_roll.jpg",
+    "target_image_url": "/assets/food/chicken_spring_roll.jpg",
+    "recommended_prompt": "Professional food photography of Chicken Spring Rolls. Golden-brown crunchy wrapped rolls stacked neatly on a rectangular slate board, served with sweet and spicy garlic sauce and pickled vegetables."
+  },
+  {
+    "index": 32,
+    "name": "Corn Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "corn_fried_rice.jpg",
+    "target_image_url": "/assets/food/corn_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Sweet Corn Fried Rice. Fragrant stir-fried basmati rice speckled with plump sweet yellow corn kernels, finely cut green capsicum, spring onions, and gentle mild seasoning in a ceramic bowl."
+  },
+  {
+    "index": 33,
+    "name": "Crispy Chicken",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "crispy_chicken.jpg",
+    "target_image_url": "/assets/food/crispy_chicken.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Crispy Fried Chicken pieces. Super crunchy golden-brown shredded chicken strips tossed in a mildly spicy and tangy seasoning with sesame seeds and green chilies. Plated on black stone."
+  },
+  {
+    "index": 34,
+    "name": "Crispy Corn",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "crispy_corn.jpg",
+    "target_image_url": "/assets/food/crispy_corn.jpg",
+    "recommended_prompt": "Professional food photography of Crispy Corn starter. Deep-fried corn kernels with a crunchy seasoned flour crust, tossed with finely chopped red onions, green chilies, chaat masala, and fresh coriander. Served in a shallow dark bowl."
+  },
+  {
+    "index": 35,
+    "name": "Crispy Veg.",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "crispy_veg.jpg",
+    "target_image_url": "/assets/food/crispy_veg.jpg",
+    "recommended_prompt": "Professional food photography of Indo-Chinese Crispy Fried Vegetables. Batter-fried cauliflower florets, baby corn, and beans tossed in a glossy spicy sweet chili sauce with scallions, plated on a dark dish."
+  },
+  {
+    "index": 36,
+    "name": "Dal Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "dal_rice.jpg",
+    "target_image_url": "/assets/food/dal_rice.jpg",
+    "recommended_prompt": "Professional food photography of South Indian Dal Rice. Steaming hot aromatic white rice topped with rich golden tadka dal tempered with ghee, mustard seeds, cumin, dried red chilies, and curry leaves. Served in a traditional brass bowl."
+  },
+  {
+    "index": 37,
+    "name": "Dragon Chicken",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "dragon_chicken.jpg",
+    "target_image_url": "/assets/food/dragon_chicken.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Dragon Chicken. Thin strips of crispy fried chicken coated in a fiery, vibrant red sauce with roasted cashew nuts, dried red chilies, and julienned bell peppers. Plated on a dark artisanal ceramic platter."
+  },
+  {
+    "index": 38,
+    "name": "Egg 65",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "egg_65.jpg",
+    "target_image_url": "/assets/food/egg_65.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Egg 65. Hard-boiled egg pieces batter-coated and deep-fried to a spicy red crunch, tossed with fragrant fried curry leaves, green chilies, yogurt-spice marinade, and lemon wedges."
+  },
+  {
+    "index": 39,
+    "name": "Egg Biryani",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "egg_biryani.jpg",
+    "target_image_url": "/assets/food/egg_biryani.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Hyderabadi Egg Dum Biryani. Fragrant long-grain saffron and basmati rice layers crowned with golden roasted boiled eggs, crispy fried brown onions (birista), mint, and fresh coriander in a traditional clay handi."
+  },
+  {
+    "index": 40,
+    "name": "Egg Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "egg_fried_rice.jpg",
+    "target_image_url": "/assets/food/egg_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Egg Fried Rice. Wok-tossed fragrant rice with golden scrambled egg curds, green peas, carrots, and chopped scallions, glistening lightly under restaurant spotlights in a black ceramic bowl."
+  },
+  {
+    "index": 41,
+    "name": "Egg Maggie",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "egg_maggie.jpg",
+    "target_image_url": "/assets/food/egg_maggie.jpg",
+    "recommended_prompt": "Professional food photography of Indian Street Style Egg Maggie Noodles. Spiced masala instant noodles cooked with scrambled egg, onions, tomatoes, green chilies, and coriander. Served steaming hot in a rustic bowl with a fork twirling noodles."
+  },
+  {
+    "index": 42,
+    "name": "Egg Manchuria",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "egg_manchuria.jpg",
+    "target_image_url": "/assets/food/egg_manchuria.jpg",
+    "recommended_prompt": "Professional food photography of Egg Manchurian dry. Crispy battered boiled egg cubes tossed in a thick, glossy dark brown Manchurian sauce with minced garlic, ginger, and spring onions. Plated on a dark plate."
+  },
+  {
+    "index": 43,
+    "name": "Egg. Noodles",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "egg_noodles.jpg",
+    "target_image_url": "/assets/food/egg_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Egg Hakka Noodles. Long stir-fried noodles tossed with scrambled egg ribbons, cabbage, bell peppers, carrots, and spring onions in a seasoned wok. Served in an Asian bowl with chopsticks."
+  },
+  {
+    "index": 44,
+    "name": "Extra Chicken",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "extra_chicken.jpg",
+    "target_image_url": "/assets/food/extra_chicken.jpg",
+    "recommended_prompt": "Professional food photography of extra tender spiced roasted chicken pieces served as an add-on portion in a small copper handi, garnished with fresh cilantro and lemon."
+  },
+  {
+    "index": 45,
+    "name": "Extra Egg",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "extra_egg.jpg",
+    "target_image_url": "/assets/food/extra_egg.jpg",
+    "recommended_prompt": "Professional food photography of two masala roasted hard-boiled eggs with a golden-brown spiced crust, halved, garnished with chaat masala and chopped coriander in a small side bowl."
+  },
+  {
+    "index": 46,
+    "name": "Finger Chicken",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "finger_chicken.jpg",
+    "target_image_url": "/assets/food/finger_chicken.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Crispy Chicken Fingers. Long crumb-coated chicken tenders fried to a deep golden crunch, served stacked with garlic mayo and ketchup dips on a rustic wooden platter."
+  },
+  {
+    "index": 47,
+    "name": "Fish Biryani",
+    "records_count": 2,
+    "current_image_url": "/biryani.png",
+    "target_filename": "fish_biryani.jpg",
+    "target_image_url": "/assets/food/fish_biryani.jpg",
+    "recommended_prompt": "Professional food photography of coastal style Fish Dum Biryani. Fragrant spiced basmati rice layered with shallow-fried marinated fish fillets, fresh mint, coriander, caramelized onions, and saffron strands in an earthenware dish."
+  },
+  {
+    "index": 48,
+    "name": "Fish Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "fish_fried_rice.jpg",
+    "target_image_url": "/assets/food/fish_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Fish Fried Rice. Wok-tossed rice with tender flaky boneless fish pieces, spring onions, eggs, and light soy sauce seasoning, plated elegantly in a ceramic bowl."
+  },
+  {
+    "index": 49,
+    "name": "French Fries",
+    "records_count": 1,
+    "current_image_url": "/kofta.png",
+    "target_filename": "french_fries.jpg",
+    "target_image_url": "/assets/food/french_fries.jpg",
+    "recommended_prompt": "Professional food photography of golden crispy French Fries. Hot salted potato fries stacked in a black wire serving basket, dusted with peri-peri masala seasoning, with small dipping bowls of ketchup and cheese dip."
+  },
+  {
+    "index": 50,
+    "name": "Gobi 65",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "gobi_65.jpg",
+    "target_image_url": "/assets/food/gobi_65.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Gobi 65. Crunchy battered cauliflower florets fried to a vibrant red color, tossed with tempered curry leaves, slit green chilies, and lemon juice. Plated on a dark ceramic dish."
+  },
+  {
+    "index": 51,
+    "name": "Gobi Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "gobi_fried_rice.jpg",
+    "target_image_url": "/assets/food/gobi_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Gobi Fried Rice. Fluffy seasoned rice stir-fried with crispy spiced cauliflower florets, bell peppers, carrots, and spring onions, served in a wide modern dining bowl."
+  },
+  {
+    "index": 52,
+    "name": "Gongura Chicken Biryani",
+    "records_count": 2,
+    "current_image_url": "/biryani.png",
+    "target_filename": "gongura_chicken_biryani.jpg",
+    "target_image_url": "/assets/food/gongura_chicken_biryani.jpg",
+    "recommended_prompt": "Professional food photography of Andhra Special Gongura Chicken Biryani. Long grain basmati rice mixed with a tangy, spicy sorrel leaves (gongura) masala chicken curry, fried onions, and green chilies served in a clay pot."
+  },
+  {
+    "index": 53,
+    "name": "Gongura Mutton Biryani",
+    "records_count": 2,
+    "current_image_url": "/biryani.png",
+    "target_filename": "gongura_mutton_biryani.jpg",
+    "target_image_url": "/assets/food/gongura_mutton_biryani.jpg",
+    "recommended_prompt": "Professional food photography of Gongura Mutton Biryani. Tender succulent mutton pieces simmered in rich spicy gongura paste, layered with fragrant saffron-tinted dum biryani rice, topped with mint in a traditional pot."
+  },
+  {
+    "index": 54,
+    "name": "Hot Garlic Veg.",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "hot_garlic_veg.jpg",
+    "target_image_url": "/assets/food/hot_garlic_veg.jpg",
+    "recommended_prompt": "Professional food photography of Stir-fried Vegetables in Hot Garlic Sauce. Crisp broccoli, baby corn, bell peppers, and mushrooms tossed in a glossy, dark red pungent garlic-chili sauce on a white ceramic plate."
+  },
+  {
+    "index": 55,
+    "name": "Jeera Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "jeera_rice.jpg",
+    "target_image_url": "/assets/food/jeera_rice.jpg",
+    "recommended_prompt": "Professional food photography of aromatic Jeera Rice. Long-grain basmati rice tempered in fragrant desi ghee with whole cumin seeds, bay leaf, and fresh coriander leaves, served in a copper handi."
+  },
+  {
+    "index": 56,
+    "name": "Kaju Biryani",
+    "records_count": 2,
+    "current_image_url": "/biryani.png",
+    "target_filename": "kaju_biryani.jpg",
+    "target_image_url": "/assets/food/kaju_biryani.jpg",
+    "recommended_prompt": "Professional food photography of Royal Kaju (Cashew Nut) Biryani. Premium spiced basmati rice generously loaded with golden ghee-roasted whole cashew nuts, saffron, caramelised onions, and fresh mint in a royal brass handi."
+  },
+  {
+    "index": 57,
+    "name": "Kaju Paneer Biryani",
+    "records_count": 2,
+    "current_image_url": "/paneer.png",
+    "target_filename": "kaju_paneer_biryani.jpg",
+    "target_image_url": "/assets/food/kaju_paneer_biryani.jpg",
+    "recommended_prompt": "Professional food photography of Kaju Paneer Biryani. Soft marinated paneer cubes and whole roasted cashews layered with fragrant dum biryani rice, aromatic whole spices, and coriander in an earthenware dish."
+  },
+  {
+    "index": 58,
+    "name": "Lemon Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "lemon_rice.jpg",
+    "target_image_url": "/assets/food/lemon_rice.jpg",
+    "recommended_prompt": "Professional food photography of South Indian Lemon Rice (Chitranna). Bright yellow turmeric-infused rice tempered with roasted peanuts, mustard seeds, curry leaves, urad dal, and fresh lemon juice in a traditional thali."
+  },
+  {
+    "index": 59,
+    "name": "Manchuria Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "manchuria_fried_rice.jpg",
+    "target_image_url": "/assets/food/manchuria_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Veg Manchurian Fried Rice. Stir-fried wok rice combined with crispy vegetable Manchurian balls coated in a savory tangy glaze, sprinkled with green onions in a dark bowl."
+  },
+  {
+    "index": 60,
+    "name": "Masala Maggie",
+    "records_count": 1,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "masala_maggie.jpg",
+    "target_image_url": "/assets/food/masala_maggie.jpg",
+    "recommended_prompt": "Professional food photography of Desi Masala Maggi noodles. Steaming spicy noodles cooked with peas, tomatoes, onions, and extra special garam masala, garnished with fresh cilantro and green chilies in a ceramic bowl."
+  },
+  {
+    "index": 61,
+    "name": "Mix Non-Veg Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "mix_non_veg_fried_rice.jpg",
+    "target_image_url": "/assets/food/mix_non_veg_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Mixed Non-Veg Fried Rice. Deluxe wok-fried rice tossed with a generous medley of chicken pieces, prawns, and egg ribbons with crisp veggies and scallions in a large serving bowl."
+  },
+  {
+    "index": 62,
+    "name": "Mixed Non-Veg Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "mixed_non_veg_noodles.jpg",
+    "target_image_url": "/assets/food/mixed_non_veg_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Mixed Non-Veg Hakka Noodles. Steaming stir-fried noodles tossed with chicken, juicy prawns, egg, and crunchy julienne vegetables in savory soy glaze, served with chopsticks."
+  },
+  {
+    "index": 63,
+    "name": "Mushroom 65",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "mushroom_65.jpg",
+    "target_image_url": "/assets/food/mushroom_65.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Mushroom 65. Crispy battered button mushrooms fried to perfection and tossed with aromatic curry leaves, green chilies, yogurt-chili marinade, on a black plate."
+  },
+  {
+    "index": 64,
+    "name": "Mushroom Biryani",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "mushroom_biryani.jpg",
+    "target_image_url": "/assets/food/mushroom_biryani.jpg",
+    "recommended_prompt": "Professional food photography of Mushroom Dum Biryani. Juicy marinated button mushrooms layered with fragrant basmati rice, caramelized onions, fresh mint, and whole biryani spices in a clay handi."
+  },
+  {
+    "index": 65,
+    "name": "Mushroom Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "mushroom_fried_rice.jpg",
+    "target_image_url": "/assets/food/mushroom_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Mushroom Fried Rice. Sautéed sliced button mushrooms stir-fried with fragrant rice, garlic, spring onions, and black pepper in an Asian bowl."
+  },
+  {
+    "index": 66,
+    "name": "Mutton Biryani",
+    "records_count": 2,
+    "current_image_url": "/mutton.png",
+    "target_filename": "mutton_biryani.jpg",
+    "target_image_url": "/assets/food/mutton_biryani.jpg",
+    "recommended_prompt": "Professional restaurant food photography of authentic Hyderabadi Mutton Dum Biryani. Succulent bone-in goat meat pieces cooked to tender perfection under slow dum, layered with aromatic long basmati grains, saffron, fried onions, and fresh mint in an earthenware pot."
+  },
+  {
+    "index": 67,
+    "name": "Paneer Biryani",
+    "records_count": 2,
+    "current_image_url": "/paneer.png",
+    "target_filename": "paneer_biryani.jpg",
+    "target_image_url": "/assets/food/paneer_biryani.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Paneer Dum Biryani. Golden seared soft paneer cubes marinated in rich biryani spices, layered with fragrant basmati rice, mint, and fried onions in a traditional handi."
+  },
+  {
+    "index": 68,
+    "name": "Paneer Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/paneer.png",
+    "target_filename": "paneer_fried_rice.jpg",
+    "target_image_url": "/assets/food/paneer_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Paneer Fried Rice. Tender paneer cubes stir-fried with fluffy long-grain rice, diced bell peppers, carrots, and spring onions with gentle seasoning in a ceramic bowl."
+  },
+  {
+    "index": 69,
+    "name": "Paneer Majestic",
+    "records_count": 2,
+    "current_image_url": "/paneer.png",
+    "target_filename": "paneer_majestic.jpg",
+    "target_image_url": "/assets/food/paneer_majestic.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Paneer Majestic. Paneer fingers battered and tossed in a creamy, spicy yogurt-based sauce with slit green chilies, curry leaves, and garlic on an artisanal platter."
+  },
+  {
+    "index": 70,
+    "name": "Paneer Manchurian",
+    "records_count": 2,
+    "current_image_url": "/paneer.png",
+    "target_filename": "paneer_manchurian.jpg",
+    "target_image_url": "/assets/food/paneer_manchurian.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Paneer Manchurian dry. Golden fried paneer cubes coated in a glossy dark sweet-spicy garlic Manchurian sauce garnished with scallions on a dark plate."
+  },
+  {
+    "index": 71,
+    "name": "Paneer Pakoda",
+    "records_count": 1,
+    "current_image_url": "/paneer.png",
+    "target_filename": "paneer_pakoda.jpg",
+    "target_image_url": "/assets/food/paneer_pakoda.jpg",
+    "recommended_prompt": "Professional food photography of Paneer Pakoda. Thick slices of soft cottage cheese dipped in a spiced gram-flour batter and deep-fried to a golden crispy crust, served halved with green mint chutney."
+  },
+  {
+    "index": 72,
+    "name": "Pepper Chicken",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "pepper_chicken.jpg",
+    "target_image_url": "/assets/food/pepper_chicken.jpg",
+    "recommended_prompt": "Professional food photography of South Indian Pepper Chicken Fry. Succulent chicken pieces roasted in a dark, robust crushed black pepper masala with curry leaves, onions, and green chilies on a dark skillet."
+  },
+  {
+    "index": 73,
+    "name": "Plain Maggie",
+    "records_count": 1,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "plain_maggie.jpg",
+    "target_image_url": "/assets/food/plain_maggie.jpg",
+    "recommended_prompt": "Professional food photography of classic Plain Maggi noodles. Steaming yellow soupy-style noodles served hot in a warm white ceramic bowl with a fork, classic comfort food styling."
+  },
+  {
+    "index": 74,
+    "name": "Plain Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "plain_rice.jpg",
+    "target_image_url": "/assets/food/plain_rice.jpg",
+    "recommended_prompt": "Professional food photography of Steamed Basmati Rice. Fluffy, separate, pure white grains of steaming hot cooked basmati rice mounded neatly in a traditional ceramic serving bowl."
+  },
+  {
+    "index": 75,
+    "name": "Potato 65",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "potato_65.jpg",
+    "target_image_url": "/assets/food/potato_65.jpg",
+    "recommended_prompt": "Professional food photography of Potato 65 / Aloo 65. Crispy batter-fried potato cubes tossed in a fiery red spice mix with curry leaves, green chilies, and lemon wedges on a black platter."
+  },
+  {
+    "index": 76,
+    "name": "Prawn Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/haleem.png",
+    "target_filename": "prawn_fried_rice.jpg",
+    "target_image_url": "/assets/food/prawn_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Prawn Fried Rice. Wok-tossed rice loaded with succulent pink prawns, scrambled egg, chopped scallions, and carrots in a stylish dark bowl."
+  },
+  {
+    "index": 77,
+    "name": "Prawns Biryani",
+    "records_count": 2,
+    "current_image_url": "/biryani.png",
+    "target_filename": "prawns_biryani.jpg",
+    "target_image_url": "/assets/food/prawns_biryani.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Prawn Dum Biryani. Fragrant spiced basmati rice layered with juicy marinated tiger prawns, caramelized onions, saffron, and fresh coriander in an earthenware pot."
+  },
+  {
+    "index": 78,
+    "name": "Schezwan Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "schezwan_fried_rice.jpg",
+    "target_image_url": "/assets/food/schezwan_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Veg Schezwan Fried Rice. Fiery red spicy fried rice tossed in homemade schezwan sauce with finely chopped carrots, french beans, cabbage, and scallions in a modern black bowl."
+  },
+  {
+    "index": 79,
+    "name": "Seseme Chicken",
+    "records_count": 2,
+    "current_image_url": "/chicken.png",
+    "target_filename": "sesame_chicken.jpg",
+    "target_image_url": "/assets/food/sesame_chicken.jpg",
+    "recommended_prompt": "Professional food photography of Honey Sesame Chicken. Crispy tender chicken bites coated in a glistening sweet and savory soy-honey sauce, generously sprinkled with toasted white sesame seeds and scallions."
+  },
+  {
+    "index": 80,
+    "name": "Shanghai Roll",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "shanghai_roll.jpg",
+    "target_image_url": "/assets/food/shanghai_roll.jpg",
+    "recommended_prompt": "Professional food photography of Veg Shanghai Rolls. Crispy golden fried rolls stuffed with seasoned minced vegetables and glass noodles, diagonally cut and served with sweet chili sauce."
+  },
+  {
+    "index": 81,
+    "name": "Tomato Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "tomato_rice.jpg",
+    "target_image_url": "/assets/food/tomato_rice.jpg",
+    "recommended_prompt": "Professional food photography of South Indian Thakkali Sadam / Spiced Tomato Rice. Basmati rice cooked in a tangy, rich tomato masala with mustard seeds, curry leaves, and cashews in a brass bowl."
+  },
+  {
+    "index": 82,
+    "name": "Veg Biryani",
+    "records_count": 2,
+    "current_image_url": "/biryani.png",
+    "target_filename": "veg_biryani.jpg",
+    "target_image_url": "/assets/food/veg_biryani.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Royal Vegetable Dum Biryani. Fragrant basmati rice layered with tender spiced carrots, cauliflower, green peas, beans, saffron, mint, and fried onions in a traditional handi."
+  },
+  {
+    "index": 83,
+    "name": "Veg. Clear Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "veg_clear_soup.jpg",
+    "target_image_url": "/assets/food/veg_clear_soup.jpg",
+    "recommended_prompt": "Professional food photography of Vegetable Clear Soup. Hot, shimmering translucent vegetable broth with sliced carrots, baby corn, mushrooms, broccoli florets, and fresh herbs in a white ceramic soup bowl."
+  },
+  {
+    "index": 84,
+    "name": "Veg. Lemon Coriander Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "veg_lemon_coriander_soup.jpg",
+    "target_image_url": "/assets/food/veg_lemon_coriander_soup.jpg",
+    "recommended_prompt": "Professional food photography of Veg Lemon Coriander Soup. Tangy aromatic clear soup packed with finely diced mixed vegetables, coriander leaves, and lemon juice in a deep soup bowl."
+  },
+  {
+    "index": 85,
+    "name": "Veg. Manchuria",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "veg_manchuria.jpg",
+    "target_image_url": "/assets/food/veg_manchuria.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Veg Manchurian dry starter. Crispy fried vegetable dumplings tossed in a thick, savory dark sauce with ginger, garlic, green chilies, and scallions on a dark plate."
+  },
+  {
+    "index": 86,
+    "name": "Veg. Manchurian Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "veg_manchurian_noodles.jpg",
+    "target_image_url": "/assets/food/veg_manchurian_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Veg Manchurian Noodles combo. Wok-tossed noodles topped with savory vegetable Manchurian balls in a rich brown gravy, garnished with spring onions in a bowl."
+  },
+  {
+    "index": 87,
+    "name": "Veg. Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "veg_noodles.jpg",
+    "target_image_url": "/assets/food/veg_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Veg Hakka Noodles. Long stir-fried noodles with julienned colorful bell peppers, cabbage, carrots, and spring onions in a savory wok seasoning with chopsticks."
+  },
+  {
+    "index": 88,
+    "name": "Veg. Pakoda",
+    "records_count": 1,
+    "current_image_url": "/kofta.png",
+    "target_filename": "veg_pakoda.jpg",
+    "target_image_url": "/assets/food/veg_pakoda.jpg",
+    "recommended_prompt": "Professional food photography of Mixed Vegetable Pakodas / Fritters. Crispy golden-brown battered vegetable fritters (onion, potato, spinach) served with fried green chilies and mint chutney on a platter."
+  },
+  {
+    "index": 89,
+    "name": "Veg. Singapore Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "veg_singapore_noodles.jpg",
+    "target_image_url": "/assets/food/veg_singapore_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Veg Singapore Noodles. Mildly spiced curry vermicelli rice noodles tossed with crunchy bell peppers, onions, carrots, and bean sprouts in a wok."
+  },
+  {
+    "index": 90,
+    "name": "Veg. Sweet Corn Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "veg_sweet_corn_soup.jpg",
+    "target_image_url": "/assets/food/veg_sweet_corn_soup.jpg",
+    "recommended_prompt": "Professional food photography of Veg Sweet Corn Soup. Creamy, comforting soup loaded with sweet yellow corn kernels, finely chopped carrots, beans, and celery in a white porcelain bowl."
+  },
+  {
+    "index": 91,
+    "name": "Veg.Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "veg_fried_rice.jpg",
+    "target_image_url": "/assets/food/veg_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Vegetable Fried Rice. Fluffy jasmine rice stir-fried in a wok with finely diced carrots, french beans, sweet corn, green peas, and scallions in a black bowl."
+  },
+  {
+    "index": 92,
+    "name": "Veg.Hot n Sour Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "veg_hot_sour_soup.jpg",
+    "target_image_url": "/assets/food/veg_hot_sour_soup.jpg",
+    "recommended_prompt": "Professional food photography of Veg Hot and Sour Soup. Bold, tangy and spicy dark vegetable soup with finely shredded cabbage, carrots, mushrooms, tofu, and fresh chili oil."
+  },
+  {
+    "index": 93,
+    "name": "Veg.Manchow Soup",
+    "records_count": 1,
+    "current_image_url": "/haleem.png",
+    "target_filename": "veg_manchow_soup.jpg",
+    "target_image_url": "/assets/food/veg_manchow_soup.jpg",
+    "recommended_prompt": "Professional food photography of Veg Manchow Soup. Aromatic garlic-ginger flavored dark soup packed with finely chopped vegetables, crowned with crisp golden fried noodles on top in a black bowl."
+  },
+  {
+    "index": 94,
+    "name": "Veg.Schezwan Fried Rice",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "veg_schezwan_fried_rice.jpg",
+    "target_image_url": "/assets/food/veg_schezwan_fried_rice.jpg",
+    "recommended_prompt": "Professional food photography of Veg Schezwan Fried Rice. Fiery wok-tossed spicy red rice with diced vegetables and scallions, garnished with a sprig of fresh coriander."
+  },
+  {
+    "index": 95,
+    "name": "Veg.Schezwan Noodles",
+    "records_count": 2,
+    "current_image_url": "/food1.jpg",
+    "target_filename": "veg_schezwan_noodles.jpg",
+    "target_image_url": "/assets/food/veg_schezwan_noodles.jpg",
+    "recommended_prompt": "Professional food photography of Veg Schezwan Noodles. Spicy red noodles tossed in fiery schezwan sauce with bell peppers, shredded cabbage, carrots, and spring onions with chopsticks."
+  },
+  {
+    "index": 96,
+    "name": "Veg.Spring Roll",
+    "records_count": 2,
+    "current_image_url": "/kofta.png",
+    "target_filename": "veg_spring_roll.jpg",
+    "target_image_url": "/assets/food/veg_spring_roll.jpg",
+    "recommended_prompt": "Professional restaurant food photography of Vegetable Spring Rolls. Ultra-crispy golden brown fried spring rolls cut diagonally displaying seasoned vegetable stuffing, served with sweet chili dip and salad garnish."
+  }
+]

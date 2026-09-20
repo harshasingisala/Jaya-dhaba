@@ -190,24 +190,31 @@ def optional_user():
         "id": identity,
         "role": user.role,
         "email": user.email,
-        "phone": user.phone
+        "phone": user.phone,
+        "tenant_id": str(user.tenant_id) if getattr(user, "tenant_id", None) else None,
+        "outlet_id": str(user.outlet_id) if getattr(user, "outlet_id", None) else None,
+        "permitted_outlet_ids": [str(user.outlet_id)] if getattr(user, "outlet_id", None) else [],
     }
     return g.current_user
 
 
-def active_user(identity: str):
+def _active_user(identity: str):
     try:
         user_id = uuid.UUID(str(identity))
-    except (TypeError, ValueError):
+        from db import get_db
+        from request_context import system_context
+        with system_context():
+            with get_db() as session:
+                user = session.execute(select(User).filter_by(id=user_id)).scalar_one_or_none()
+                if user and hasattr(user, "status") and user.status != "active":
+                    return None
+                return user
+    except Exception as e:
+        import logging
+        logging.error(f"Error fetching active user: {e}")
         return None
-    with db.get_db() as session:
-        user = session.execute(select(User).filter_by(id=user_id)).scalar_one_or_none()
-        if not user or user.deleted_at:
-            return None
-        return user
 
-
-_active_user = active_user
+active_user = _active_user
 
 
 def require_min_role(min_role: str, missing_status: int = 401):
@@ -237,8 +244,13 @@ def require_min_role(min_role: str, missing_status: int = 401):
                 "id": identity,
                 "role": user_role,
                 "email": user.email,
-                "phone": user.phone
+                "phone": user.phone,
+                "tenant_id": str(user.tenant_id) if getattr(user, "tenant_id", None) else None,
+                "outlet_id": str(user.outlet_id) if getattr(user, "outlet_id", None) else None,
+                "permitted_outlet_ids": [str(user.outlet_id)] if getattr(user, "outlet_id", None) else [],
             }
+            from request_context import resolve_request_context
+            resolve_request_context(g.current_user)
             return func(*args, **kwargs)
 
         wrapper._requires_auth = True
@@ -248,11 +260,16 @@ def require_min_role(min_role: str, missing_status: int = 401):
 
 
 require_role = require_min_role
+require_auth = require_min_role("waiter")
 
 
 def issue_tokens(session_db, user: User):
     identity = str(user.id)
-    claims = {"role": user.role}
+    claims = {
+        "role": user.role,
+        "tenant_id": str(user.tenant_id) if getattr(user, "tenant_id", None) else None,
+        "outlet_id": str(user.outlet_id) if getattr(user, "outlet_id", None) else None,
+    }
     
     access_token = create_access_token(identity=identity, additional_claims=claims)
     refresh_token = create_refresh_token(identity=identity, additional_claims=claims)

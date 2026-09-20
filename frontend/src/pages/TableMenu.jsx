@@ -783,6 +783,34 @@ export default function TableMenu() {
         })}
       </section>
 
+      {/* MENU NOTES & POLICIES */}
+      <section className="mx-auto max-w-5xl px-4 py-3">
+        <div className="rounded-[1.75rem] border border-orange-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-3 text-amber-950 font-black text-xs uppercase tracking-widest">
+            <span>📋</span>
+            <span>Menu Notes & Policies</span>
+          </div>
+          <ul className="grid gap-2 text-xs font-semibold text-amber-950/75 sm:grid-cols-2">
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-600 shrink-0" />
+              Order once placed will not be taken back or exchanged
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-600 shrink-0" />
+              Order will be served in 15–20 minutes
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-600 shrink-0" />
+              All items are subjected to availability
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-orange-600 shrink-0" />
+              Menu prices are excluding GST
+            </li>
+          </ul>
+        </div>
+      </section>
+
       {error && (
         <div className="fixed bottom-24 left-4 right-4 z-30 mx-auto max-w-md rounded-2xl bg-red-600 px-4 py-3 text-sm font-bold text-white shadow-xl">
           {error}

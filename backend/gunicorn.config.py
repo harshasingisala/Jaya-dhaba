@@ -1,8 +1,13 @@
 import multiprocessing
 import os
 
-# Socket.IO rooms are in-process, so keep one eventlet worker on Render.
-workers = 1
+# If Redis is configured, Socket.IO rooms are synchronized across workers,
+# allowing us to scale out. Otherwise, stick to 1 worker to avoid split-brain.
+if os.environ.get("REDIS_URL"):
+    workers = multiprocessing.cpu_count() * 2 + 1
+else:
+    workers = 1
+
 worker_class = "eventlet"
 worker_connections = int(os.environ.get("GUNICORN_WORKER_CONNECTIONS", "2000"))
 threads = 1

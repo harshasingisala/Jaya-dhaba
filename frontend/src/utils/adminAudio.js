@@ -79,3 +79,32 @@ export function playWaiterCallSound() {
     { offset: 0.28, frequency: 1180, duration: 0.18, type: "triangle", gain: 0.22 },
   ]).catch((error) => console.warn("Waiter sound failed:", error));
 }
+
+export function playTapSound() {
+  playPattern([
+    { offset: 0, frequency: 1200, duration: 0.04, type: "sine", gain: 0.12 },
+  ]).catch(() => {});
+}
+
+export function playSuccessSound() {
+  playPattern([
+    { offset: 0, frequency: 523.25, duration: 0.08, type: "triangle", gain: 0.2 },
+    { offset: 0.09, frequency: 659.25, duration: 0.08, type: "triangle", gain: 0.2 },
+    { offset: 0.18, frequency: 783.99, duration: 0.16, type: "triangle", gain: 0.25 },
+  ]).catch(() => {});
+}
+
+export function playFireKotSound() {
+  playPattern([
+    { offset: 0, frequency: 440, duration: 0.08, type: "sawtooth", gain: 0.18 },
+    { offset: 0.09, frequency: 880, duration: 0.14, type: "sawtooth", gain: 0.22 },
+  ]).catch(() => {});
+}
+
+export function playSettleSound() {
+  playPattern([
+    { offset: 0, frequency: 587.33, duration: 0.08, type: "sine", gain: 0.2 },
+    { offset: 0.09, frequency: 880, duration: 0.08, type: "sine", gain: 0.22 },
+    { offset: 0.18, frequency: 1174.66, duration: 0.2, type: "sine", gain: 0.26 },
+  ]).catch(() => {});
+}

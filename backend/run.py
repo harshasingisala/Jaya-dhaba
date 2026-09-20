@@ -17,4 +17,4 @@ if __name__ == "__main__":
     debug = os.environ.get("FLASK_ENV") == "development"
     host = os.environ.get("HOST") or ("127.0.0.1" if debug else "0.0.0.0")
     print(f"Jaya Dhaba backend starting on {host}:{port}")
-    socketio.run(app, debug=debug, port=port, host=host)
+    socketio.run(app, debug=debug, port=port, host=host, allow_unsafe_werkzeug=True)

@@ -5,11 +5,28 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Generator
 
-from sqlalchemy import create_engine, event, select
+from sqlalchemy import create_engine, event, select, text
 from sqlalchemy.orm import Session, sessionmaker, scoped_session
 from sqlalchemy.pool import QueuePool
 
-from models import Base, User, MenuCategory, RestaurantTable, MenuItem
+from models import (
+    Base, User, MenuCategory, RestaurantTable, MenuItem, Floor, Section,
+    KitchenStation, KOT, KOTItem, ItemPortion, ModifierGroup, ModifierOption,
+    MenuItemModifierGroup, ChannelPricing, OutletPricingOverride, OrderItemModifier, OutboxEvent,
+    OrderSplit, OrderSplitItem, OrderRefund,
+    Supplier, RawMaterial, UnitConversion, StockBatch, StockLedgerEntry,
+    Recipe, RecipeItem, OrderCogsSnapshot, OrderCogsItemSnapshot,
+    PurchaseOrder, PurchaseOrderItem, GoodsReceipt, GoodsReceiptItem,
+    StockCountSession, StockCountItem, WastageRecord,
+    # Phase 3C — Customer 360, Loyalty, Campaigns, Growth
+    Customer, CustomerMergeLog,
+    LoyaltyPolicy, LoyaltyTierConfig, LoyaltyTierHistory,
+    CouponRedemptionLog, VoucherRedemption,
+    MarketingCampaign, CampaignAudienceSnapshot, CampaignAttribution,
+    CustomerSegment, ConsentLog, MessageLog,
+)
+from request_context import DEFAULT_TENANT_ID, DEFAULT_GROUP_ID, DEFAULT_BRAND_ID, DEFAULT_OUTLET_ID
+from isolation import register_tenant_isolation_hooks
 from utils.encryption import Encryptor
 from utils.crypto import hash_password
 
@@ -46,6 +63,11 @@ def configure(database_url: str):
     if DATABASE_URL.startswith("postgresql"):
         postgres_pool_size = int(os.getenv("DB_POOL_SIZE", "10" if app_env == "production" else "20"))
         postgres_max_overflow = int(os.getenv("DB_MAX_OVERFLOW", "10" if app_env == "production" else "40"))
+        
+        connect_args = {}
+        if app_env == "production" and os.getenv("DB_REQUIRE_SSL", "true").lower() == "true":
+            connect_args["sslmode"] = "require"
+            
         engine = create_engine(
             DATABASE_URL,
             pool_pre_ping=True,
@@ -53,6 +75,7 @@ def configure(database_url: str):
             max_overflow=postgres_max_overflow,
             pool_timeout=30,
             pool_recycle=1800,
+            connect_args=connect_args,
         )
     else:
         engine = create_engine(
@@ -73,21 +96,24 @@ def configure(database_url: str):
             cursor.close()
     SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
     db_session = scoped_session(SessionLocal)
+    register_tenant_isolation_hooks()
 
 
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def create_user(conn, *, email: str, phone: str | None, password: str, role: str = "customer"):
+def create_user(conn, *, email: str, phone: str | None, password: str, role: str = "customer", tenant_id: str | None = None, outlet_id: str | None = None):
     user_id = uuid.uuid4().hex
+    t_id = tenant_id or (DEFAULT_TENANT_ID.hex if engine and engine.dialect.name == "sqlite" else str(DEFAULT_TENANT_ID))
+    o_id = outlet_id or (DEFAULT_OUTLET_ID.hex if engine and engine.dialect.name == "sqlite" else str(DEFAULT_OUTLET_ID))
     conn.execute(
         """
         INSERT INTO users (id, email, phone, password_hash, role, loyalty_points, mfa_enabled,
-                           login_attempts, created_at)
-        VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?)
+                           login_attempts, created_at, tenant_id, outlet_id)
+        VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, ?, ?)
         """,
-        (user_id, email, phone, hash_password(password), role, utc_now()),
+        (user_id, email, phone, hash_password(password), role, utc_now(), t_id, o_id),
     )
     return user_id
 
@@ -107,40 +133,298 @@ def init_db(seed: bool = True):
     _ensure_table_qr_schema()
     _ensure_settings_schema()
     _ensure_order_lifecycle_schema()
+    _ensure_pos_schema()
+    _ensure_floor_and_kot_schema()
     _ensure_contact_submissions_schema()
+    _ensure_saas_foundation_schema()
     _ensure_order_number_counter()
+    _ensure_modifiers_and_pricing_schema()
+    _ensure_omnichannel_and_ai_schema()
     if engine.dialect.name == "postgresql":
         return
     if seed:
         seed_db()
 
+def _ensure_omnichannel_and_ai_schema():
+    if engine.dialect.name != "sqlite":
+        return
+    with engine.begin() as conn:
+        def _add_col(table, col, definition):
+            try:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {definition}"))
+            except Exception as e:
+                if "duplicate column name" not in str(e).lower():
+                    pass
+
+        _add_col("orders", "channel", "VARCHAR(50) DEFAULT 'direct'")
+        _add_col("orders", "channel_order_id", "VARCHAR(100)")
+        _add_col("menu_categories", "routing_station", "VARCHAR(50) DEFAULT 'Main Kitchen'")
+        _add_col("menu_items", "prep_time_seconds", "INTEGER DEFAULT 600")
+        _add_col("kot_items", "station_id", "VARCHAR(50) DEFAULT 'Main Kitchen'")
+        _add_col("kot_items", "target_completion_time", "TIMESTAMP WITH TIME ZONE")
+        _add_col("customers", "churn_risk_score", "FLOAT DEFAULT 0.0")
+
+def _ensure_saas_foundation_schema():
+    with engine.begin() as conn:
+        is_postgres = engine.dialect.name == "postgresql"
+        t_id = str(DEFAULT_TENANT_ID) if is_postgres else DEFAULT_TENANT_ID.hex
+        g_id = str(DEFAULT_GROUP_ID) if is_postgres else DEFAULT_GROUP_ID.hex
+        b_id = str(DEFAULT_BRAND_ID) if is_postgres else DEFAULT_BRAND_ID.hex
+        o_id = str(DEFAULT_OUTLET_ID) if is_postgres else DEFAULT_OUTLET_ID.hex
+
+        # 1. Deterministic Hierarchy Bootstrap
+        if is_postgres:
+            conn.execute(text("""
+                INSERT INTO tenants (id, name, subdomain, status, created_at)
+                VALUES (:id, 'Jaya Dhaba', 'jayadhaba', 'active', NOW())
+                ON CONFLICT (id) DO NOTHING
+            """), {"id": t_id})
+            conn.execute(text("""
+                INSERT INTO restaurant_groups (id, tenant_id, name, created_at)
+                VALUES (:id, :tenant_id, 'Jaya Dhaba Hospitality', NOW())
+                ON CONFLICT (id) DO NOTHING
+            """), {"id": g_id, "tenant_id": t_id})
+            conn.execute(text("""
+                INSERT INTO brands (id, tenant_id, group_id, name, created_at)
+                VALUES (:id, :tenant_id, :group_id, 'Jaya Dhaba Heritage', NOW())
+                ON CONFLICT (id) DO NOTHING
+            """), {"id": b_id, "tenant_id": t_id, "group_id": g_id})
+            conn.execute(text("""
+                INSERT INTO outlets (id, tenant_id, group_id, brand_id, name, code, address, phone, status, created_at)
+                VALUES (:id, :tenant_id, :group_id, :brand_id, 'East Marredpally Main', 'MAIN-01', 'East Marredpally, Secunderabad', '07386185823', 'active', NOW())
+                ON CONFLICT (id) DO NOTHING
+            """), {"id": o_id, "tenant_id": t_id, "group_id": g_id, "brand_id": b_id})
+        else:
+            conn.execute(text("""
+                INSERT INTO tenants (id, name, subdomain, status, created_at)
+                VALUES (:id, 'Jaya Dhaba', 'jayadhaba', 'active', CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO NOTHING
+            """), {"id": t_id})
+            conn.execute(text("""
+                INSERT INTO restaurant_groups (id, tenant_id, name, created_at)
+                VALUES (:id, :tenant_id, 'Jaya Dhaba Hospitality', CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO NOTHING
+            """), {"id": g_id, "tenant_id": t_id})
+            conn.execute(text("""
+                INSERT INTO brands (id, tenant_id, group_id, name, created_at)
+                VALUES (:id, :tenant_id, :group_id, 'Jaya Dhaba Heritage', CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO NOTHING
+            """), {"id": b_id, "tenant_id": t_id, "group_id": g_id})
+            conn.execute(text("""
+                INSERT INTO outlets (id, tenant_id, group_id, brand_id, name, code, address, gstin, fssai_lic, phone, status, created_at)
+                VALUES (:id, :tenant_id, :group_id, :brand_id, 'East Marredpally Main', 'MAIN-01', 'East Marredpally, Secunderabad', '36AAACJ1234F1Z5', '13621014000123', '07386185823', 'active', CURRENT_TIMESTAMP)
+                ON CONFLICT(id) DO NOTHING
+            """), {"id": o_id, "tenant_id": t_id, "group_id": g_id, "brand_id": b_id})
+
+        # 2. Add columns to business tables
+        scoped_tables = [
+            "users", "sessions", "kitchen_stations", "floors", "sections", "tables",
+            "menu_categories", "menu_items", "orders", "order_items", "kots", "kot_items",
+            "payments", "order_payments", "split_charges", "shifts", "cash_movements",
+            "inventory_items", "stock_transactions", "reservations", "dish_ratings",
+            "feedback", "loyalty_ledger", "daily_closures", "audit_log", "campaigns",
+            "vouchers", "referrals", "pricing_rules", "pairing_rules", "chat_log",
+            "order_number_counter"
+        ]
+
+        outlet_scoped = {
+            "users", "sessions", "kitchen_stations", "floors", "sections", "tables",
+            "menu_categories", "menu_items",
+            "orders", "order_items", "kots", "kot_items", "payments", "order_payments",
+            "split_charges", "shifts", "cash_movements", "inventory_items", "stock_transactions",
+            "reservations", "dish_ratings", "feedback", "daily_closures", "audit_log", "devices",
+            "order_number_counter"
+        }
+
+        for tbl in scoped_tables:
+            if is_postgres:
+                conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS tenant_id UUID REFERENCES tenants(id)"))
+                if tbl in outlet_scoped:
+                    conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS outlet_id UUID REFERENCES outlets(id)"))
+            else:
+                try:
+                    cols = [row[1] for row in conn.execute(text(f"PRAGMA table_info({tbl})")).fetchall()]
+                    if cols:
+                        if "tenant_id" not in cols:
+                            conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN tenant_id CHAR(32)"))
+                        if tbl in outlet_scoped and "outlet_id" not in cols:
+                            conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN outlet_id CHAR(32)"))
+                except Exception as e:
+                    logger.debug("Table %s not found or error adding cols: %s", tbl, e)
+
+            # Backfill existing rows with defaults
+            try:
+                conn.execute(text(f"UPDATE {tbl} SET tenant_id = :t_id WHERE tenant_id IS NULL"), {"t_id": t_id})
+                if tbl in outlet_scoped:
+                    conn.execute(text(f"UPDATE {tbl} SET outlet_id = :o_id WHERE outlet_id IS NULL"), {"o_id": o_id})
+            except Exception:
+                pass
+
+        # 3. Compound indexes for high-throughput lookup
+        for tbl in ["orders", "kots", "order_payments", "tables", "shifts", "inventory_items", "reservations"]:
+            try:
+                conn.execute(text(f"CREATE INDEX IF NOT EXISTS idx_{tbl}_tenant_outlet ON {tbl} (tenant_id, outlet_id)"))
+            except Exception:
+                pass
+        for tbl in ["orders", "kots", "shifts"]:
+            try:
+                conn.execute(text(f"CREATE INDEX IF NOT EXISTS idx_{tbl}_tenant_outlet_status ON {tbl} (tenant_id, outlet_id, status)"))
+                conn.execute(text(f"CREATE INDEX IF NOT EXISTS idx_{tbl}_tenant_created ON {tbl} (tenant_id, created_at)"))
+            except Exception:
+                pass
+
+
+def _ensure_modifiers_and_pricing_schema():
+    with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            conn.execute(text("""
+                ALTER TABLE order_items ADD COLUMN IF NOT EXISTS portion_id UUID REFERENCES item_portions(id) ON DELETE SET NULL;
+                ALTER TABLE order_items ADD COLUMN IF NOT EXISTS portion_name VARCHAR(50) DEFAULT '';
+                ALTER TABLE order_items ADD COLUMN IF NOT EXISTS base_unit_price INTEGER DEFAULT 0;
+                ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS outlet_id UUID REFERENCES outlets(id) ON DELETE SET NULL;
+                ALTER TABLE menu_categories ADD COLUMN IF NOT EXISTS outlet_id UUID REFERENCES outlets(id) ON DELETE SET NULL;
+            """))
+        else:
+            try:
+                cols = [row[1] for row in conn.execute(text("PRAGMA table_info(order_items)")).fetchall()]
+                if "portion_id" not in cols:
+                    conn.execute(text("ALTER TABLE order_items ADD COLUMN portion_id BLOB REFERENCES item_portions(id)"))
+                if "portion_name" not in cols:
+                    conn.execute(text("ALTER TABLE order_items ADD COLUMN portion_name VARCHAR(50) DEFAULT ''"))
+                if "base_unit_price" not in cols:
+                    conn.execute(text("ALTER TABLE order_items ADD COLUMN base_unit_price INTEGER DEFAULT 0"))
+
+                mi_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(menu_items)")).fetchall()]
+                if "outlet_id" not in mi_cols:
+                    conn.execute(text("ALTER TABLE menu_items ADD COLUMN outlet_id BLOB REFERENCES outlets(id)"))
+
+                mc_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(menu_categories)")).fetchall()]
+                if "outlet_id" not in mc_cols:
+                    conn.execute(text("ALTER TABLE menu_categories ADD COLUMN outlet_id BLOB REFERENCES outlets(id)"))
+            except Exception as e:
+                logger.debug("Error in _ensure_modifiers_and_pricing_schema: %s", e)
+
+
+def _ensure_floor_and_kot_schema():
+    with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS floor_id UUID REFERENCES floors(id)"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS section_id UUID REFERENCES sections(id)"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE'"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS shape VARCHAR(20) NOT NULL DEFAULT 'square'"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS x INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS y INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS width INTEGER NOT NULL DEFAULT 100"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS height INTEGER NOT NULL DEFAULT 100"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS rotation INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS occupied_at TIMESTAMPTZ"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS reserved_at TIMESTAMPTZ"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS merged_into_table_id UUID REFERENCES tables(id)"))
+            conn.execute(text("ALTER TABLE menu_categories ADD COLUMN IF NOT EXISTS station_id UUID REFERENCES kitchen_stations(id)"))
+            conn.execute(text("ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS station_id UUID REFERENCES kitchen_stations(id)"))
+            return
+
+        # SQLite
+        tbl_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(tables)")).fetchall()]
+        if "floor_id" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN floor_id CHAR(32)"))
+        if "section_id" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN section_id CHAR(32)"))
+        if "status" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'AVAILABLE'"))
+        if "shape" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN shape VARCHAR(20) NOT NULL DEFAULT 'square'"))
+        if "x" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN x INTEGER NOT NULL DEFAULT 0"))
+        if "y" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN y INTEGER NOT NULL DEFAULT 0"))
+        if "width" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN width INTEGER NOT NULL DEFAULT 100"))
+        if "height" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN height INTEGER NOT NULL DEFAULT 100"))
+        if "rotation" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN rotation INTEGER NOT NULL DEFAULT 0"))
+        if "occupied_at" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN occupied_at DATETIME"))
+        if "reserved_at" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN reserved_at DATETIME"))
+        if "merged_into_table_id" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN merged_into_table_id CHAR(32)"))
+
+        cat_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(menu_categories)")).fetchall()]
+        if "station_id" not in cat_cols:
+            conn.execute(text("ALTER TABLE menu_categories ADD COLUMN station_id CHAR(32)"))
+
+        item_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(menu_items)")).fetchall()]
+        if "station_id" not in item_cols:
+            conn.execute(text("ALTER TABLE menu_items ADD COLUMN station_id CHAR(32)"))
+
 
 def _ensure_order_number_counter():
     with engine.begin() as conn:
         max_order_number = conn.execute(text("SELECT COALESCE(MAX(order_number), 0) FROM orders")).scalar() or 0
+        try:
+            max_kot_number = conn.execute(text("SELECT COALESCE(MAX(kot_number), 0) FROM kots")).scalar() or 0
+        except Exception:
+            max_kot_number = 0
+        kot_start = max(int(max_kot_number) + 1, 1001)
+
+        t_id = DEFAULT_TENANT_ID.hex if engine.dialect.name == "sqlite" else str(DEFAULT_TENANT_ID)
+        o_id = DEFAULT_OUTLET_ID.hex if engine.dialect.name == "sqlite" else str(DEFAULT_OUTLET_ID)
+
         if engine.dialect.name == "postgresql":
             conn.execute(
                 text(
                     """
-                    INSERT INTO order_number_counter (name, next_value)
-                    VALUES ('orders', :next_value)
+                    INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
+                    VALUES ('orders', :next_value, :tenant_id, :outlet_id)
                     ON CONFLICT (name) DO UPDATE
-                    SET next_value = GREATEST(order_number_counter.next_value, EXCLUDED.next_value)
+                    SET next_value = GREATEST(order_number_counter.next_value, EXCLUDED.next_value),
+                        tenant_id = COALESCE(order_number_counter.tenant_id, EXCLUDED.tenant_id),
+                        outlet_id = COALESCE(order_number_counter.outlet_id, EXCLUDED.outlet_id)
                     """
                 ),
-                {"next_value": int(max_order_number) + 1},
+                {"next_value": int(max_order_number) + 1, "tenant_id": t_id, "outlet_id": o_id},
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
+                    VALUES ('kots', :next_value, :tenant_id, :outlet_id)
+                    ON CONFLICT (name) DO UPDATE
+                    SET next_value = GREATEST(order_number_counter.next_value, EXCLUDED.next_value),
+                        tenant_id = COALESCE(order_number_counter.tenant_id, EXCLUDED.tenant_id),
+                        outlet_id = COALESCE(order_number_counter.outlet_id, EXCLUDED.outlet_id)
+                    """
+                ),
+                {"next_value": kot_start, "tenant_id": t_id, "outlet_id": o_id},
             )
         else:
             conn.execute(
                 text(
                     """
-                    INSERT INTO order_number_counter (name, next_value)
-                    VALUES ('orders', :next_value)
+                    INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
+                    VALUES ('orders', :next_value, :tenant_id, :outlet_id)
                     ON CONFLICT(name) DO UPDATE
-                    SET next_value = MAX(order_number_counter.next_value, excluded.next_value)
+                    SET next_value = MAX(order_number_counter.next_value, excluded.next_value),
+                        tenant_id = COALESCE(order_number_counter.tenant_id, excluded.tenant_id),
+                        outlet_id = COALESCE(order_number_counter.outlet_id, excluded.outlet_id)
                     """
                 ),
-                {"next_value": int(max_order_number) + 1},
+                {"next_value": int(max_order_number) + 1, "tenant_id": t_id, "outlet_id": o_id},
+            )
+            conn.execute(
+                text(
+                    """
+                    INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
+                    VALUES ('kots', :next_value, :tenant_id, :outlet_id)
+                    ON CONFLICT(name) DO UPDATE
+                    SET next_value = MAX(order_number_counter.next_value, excluded.next_value),
+                        tenant_id = COALESCE(order_number_counter.tenant_id, excluded.tenant_id),
+                        outlet_id = COALESCE(order_number_counter.outlet_id, excluded.outlet_id)
+                    """
+                ),
+                {"next_value": kot_start, "tenant_id": t_id, "outlet_id": o_id},
             )
 
 
@@ -228,6 +512,64 @@ def _ensure_order_lifecycle_schema():
         if "payment_status" not in columns:
             conn.execute(text("ALTER TABLE orders ADD COLUMN payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid'"))
         conn.execute(text("UPDATE orders SET status = 'pending' WHERE status IS NULL"))
+
+
+def _ensure_pos_schema():
+    with engine.begin() as conn:
+        if engine.dialect.name == "postgresql":
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS channel VARCHAR(30) NOT NULL DEFAULT 'dine_in'"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_reason VARCHAR(100) NOT NULL DEFAULT ''"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS parcel_charge INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS round_off INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_cash INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_online INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS change_returned INTEGER NOT NULL DEFAULT 0"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS waiter_name VARCHAR(100) NOT NULL DEFAULT ''"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS cashier_name VARCHAR(100) NOT NULL DEFAULT ''"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS shift_id UUID REFERENCES shifts(id)"))
+            conn.execute(text("ALTER TABLE orders ADD COLUMN IF NOT EXISTS inventory_deducted BOOLEAN NOT NULL DEFAULT false"))
+            conn.execute(text("ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS order_id UUID REFERENCES orders(id)"))
+            conn.execute(text("ALTER TABLE stock_transactions ADD COLUMN IF NOT EXISTS reference_key VARCHAR(120)"))
+            conn.execute(text("ALTER TABLE tables ADD COLUMN IF NOT EXISTS active_order_id UUID REFERENCES orders(id)"))
+            return
+
+        # SQLite
+        columns = [row[1] for row in conn.execute(text("PRAGMA table_info(orders)")).fetchall()]
+        if "channel" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN channel VARCHAR(30) NOT NULL DEFAULT 'dine_in'"))
+        if "discount_amount" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN discount_amount INTEGER NOT NULL DEFAULT 0"))
+        if "discount_reason" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN discount_reason VARCHAR(100) NOT NULL DEFAULT ''"))
+        if "parcel_charge" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN parcel_charge INTEGER NOT NULL DEFAULT 0"))
+        if "round_off" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN round_off INTEGER NOT NULL DEFAULT 0"))
+        if "paid_cash" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN paid_cash INTEGER NOT NULL DEFAULT 0"))
+        if "paid_online" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN paid_online INTEGER NOT NULL DEFAULT 0"))
+        if "change_returned" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN change_returned INTEGER NOT NULL DEFAULT 0"))
+        if "waiter_name" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN waiter_name VARCHAR(100) NOT NULL DEFAULT ''"))
+        if "cashier_name" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN cashier_name VARCHAR(100) NOT NULL DEFAULT ''"))
+        if "shift_id" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN shift_id CHAR(32)"))
+        if "inventory_deducted" not in columns:
+            conn.execute(text("ALTER TABLE orders ADD COLUMN inventory_deducted BOOLEAN NOT NULL DEFAULT 0"))
+
+        st_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(stock_transactions)")).fetchall()]
+        if "order_id" not in st_cols:
+            conn.execute(text("ALTER TABLE stock_transactions ADD COLUMN order_id CHAR(32)"))
+        if "reference_key" not in st_cols:
+            conn.execute(text("ALTER TABLE stock_transactions ADD COLUMN reference_key VARCHAR(120)"))
+
+        tbl_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(tables)")).fetchall()]
+        if "active_order_id" not in tbl_cols:
+            conn.execute(text("ALTER TABLE tables ADD COLUMN active_order_id CHAR(32)"))
 
 
 def _ensure_sqlite_compatibility():
@@ -415,18 +757,97 @@ def _ensure_sqlite_compatibility():
 
 def seed_db():
     with get_db() as db:
-        # 1. Seed Tables
-        tables_data = [
-            ("table-1", "Table 1", 4),
-            ("table-2", "Table 2", 4),
-            ("family-table", "Family Table", 8),
+        # 1. Seed Kitchen Stations
+        stations_data = [
+            ("Main Kitchen", "MAIN", 10),
+            ("Tandoor", "TANDOOR", 20),
+            ("Chinese", "CHINESE", 30),
+            ("Curry", "CURRY", 40),
+            ("Beverage", "BEV", 50),
         ]
-        for token, label, capacity in tables_data:
-            exists = db.execute(select(RestaurantTable).filter_by(qr_token=token)).scalar_one_or_none()
-            if not exists:
-                db.add(RestaurantTable(qr_token=token, label=label, capacity=capacity))
+        station_map = {}
+        for st_name, st_code, st_order in stations_data:
+            st = db.execute(select(KitchenStation).filter_by(name=st_name)).scalar_one_or_none()
+            if not st:
+                st = KitchenStation(name=st_name, code=st_code, display_order=st_order)
+                db.add(st)
+                db.flush()
+            station_map[st_name] = st.id
 
-        # 2. Seed Categories
+        # 2. Seed Floor and Sections
+        ground_floor = db.execute(select(Floor).filter_by(name="Ground Floor")).scalar_one_or_none()
+        if not ground_floor:
+            ground_floor = Floor(name="Ground Floor", display_order=10)
+            db.add(ground_floor)
+            db.flush()
+
+        sections_data = [
+            ("AC Family Hall", 10),
+            ("Main Dining", 20),
+            ("Outdoor Garden", 30),
+        ]
+        section_map = {}
+        for s_name, s_order in sections_data:
+            sec = db.execute(select(Section).filter_by(floor_id=ground_floor.id, name=s_name)).scalar_one_or_none()
+            if not sec:
+                sec = Section(floor_id=ground_floor.id, name=s_name, display_order=s_order)
+                db.add(sec)
+                db.flush()
+            section_map[s_name] = sec.id
+
+        # 3. Seed Tables
+        tables_data = [
+            ("table-1", "Table 1", 4, "AC Family Hall", 20, 20, "square"),
+            ("table-2", "Table 2", 4, "AC Family Hall", 160, 20, "square"),
+            ("family-table", "Family Table", 8, "AC Family Hall", 300, 20, "rectangle"),
+            ("t-1", "T1", 4, "AC Family Hall", 20, 140, "square"),
+            ("t-2", "T2", 4, "AC Family Hall", 160, 140, "square"),
+            ("t-3", "T3", 6, "AC Family Hall", 300, 140, "rectangle"),
+            ("t-4", "T4", 4, "AC Family Hall", 20, 260, "square"),
+            ("t-5", "T5", 8, "AC Family Hall", 160, 260, "rectangle"),
+            ("t-6", "T6", 2, "Main Dining", 20, 20, "round"),
+            ("t-7", "T7", 4, "Main Dining", 160, 20, "square"),
+            ("t-8", "T8", 4, "Main Dining", 300, 20, "square"),
+            ("t-9", "T9", 6, "Main Dining", 20, 140, "rectangle"),
+            ("t-10", "T10", 2, "Main Dining", 160, 140, "round"),
+            ("t-11", "T11", 4, "Outdoor Garden", 20, 20, "round"),
+            ("t-12", "T12", 4, "Outdoor Garden", 160, 20, "round"),
+            ("t-13", "T13", 6, "Outdoor Garden", 300, 20, "rectangle"),
+            ("t-14", "T14", 8, "Outdoor Garden", 20, 140, "rectangle"),
+        ]
+        for token, label, capacity, sec_name, x, y, shape in tables_data:
+            tbl = db.execute(select(RestaurantTable).filter_by(qr_token=token)).scalar_one_or_none()
+            sec_id = section_map.get(sec_name)
+            if not tbl:
+                db.add(RestaurantTable(
+                    qr_token=token,
+                    label=label,
+                    capacity=capacity,
+                    floor_id=ground_floor.id,
+                    section_id=sec_id,
+                    x=x,
+                    y=y,
+                    shape=shape,
+                    status="AVAILABLE",
+                ))
+            else:
+                if not tbl.section_id:
+                    tbl.section_id = sec_id
+                if not tbl.floor_id:
+                    tbl.floor_id = ground_floor.id
+                if not tbl.status:
+                    tbl.status = "AVAILABLE"
+
+        # 4. Seed Categories
+        cat_station_map = {
+            "Starters": station_map.get("Chinese"),
+            "Biryani": station_map.get("Main Kitchen"),
+            "Curries": station_map.get("Curry"),
+            "Breads": station_map.get("Tandoor"),
+            "Rice": station_map.get("Curry"),
+            "Beverages": station_map.get("Beverage"),
+            "Desserts": station_map.get("Beverage"),
+        }
         categories_data = [
             ("Starters", 10, 2.5, 2.5),
             ("Biryani", 20, 2.5, 2.5),
@@ -437,9 +858,12 @@ def seed_db():
             ("Desserts", 70, 2.5, 2.5),
         ]
         for name, order, cgst, sgst in categories_data:
+            cat_station_id = cat_station_map.get(name)
             exists = db.execute(select(MenuCategory).filter_by(name=name)).scalar_one_or_none()
             if not exists:
-                db.add(MenuCategory(name=name, display_order=order, cgst_rate=cgst, sgst_rate=sgst))
+                db.add(MenuCategory(name=name, display_order=order, cgst_rate=cgst, sgst_rate=sgst, station_id=cat_station_id))
+            elif cat_station_id and not exists.station_id:
+                exists.station_id = cat_station_id
         
         db.commit()
 
@@ -484,12 +908,24 @@ def seed_db():
             ("qubani", "Desserts", "Qubani Ka Meetha", "Apricot dessert with cream.", 120, "/double.png", ["vegetarian"]),
             ("ice-cream", "Desserts", "Vanilla Ice Cream", "Classic vanilla scoop.", 70, "/kheer.png", ["vegetarian"]),
         ]
+        item_station_overrides = {
+            "Paneer Tikka": station_map.get("Tandoor"),
+            "Masala Papad": station_map.get("Main Kitchen"),
+            "Tandoori Roti": station_map.get("Tandoor"),
+            "Butter Naan": station_map.get("Tandoor"),
+            "Garlic Naan": station_map.get("Tandoor"),
+            "Plain Paratha": station_map.get("Tandoor"),
+            "Rumali Roti": station_map.get("Tandoor"),
+        }
         canonical_names = set()
         for client_id, cat_name, name, desc, price, img, tags in menu_data:
             canonical_names.add(name)
+            target_station_id = item_station_overrides.get(name) or cat_station_map.get(cat_name)
             exists = db.execute(select(MenuItem).filter_by(name=name)).scalar_one_or_none()
             if exists:
                 exists.category_id = cat_map[cat_name]
+                if target_station_id and not exists.station_id:
+                    exists.station_id = target_station_id
                 exists.description = desc
                 exists.price = price
                 exists.image_url = img
@@ -499,6 +935,7 @@ def seed_db():
             else:
                 db.add(MenuItem(
                     category_id=cat_map[cat_name],
+                    station_id=target_station_id,
                     name=name,
                     description=desc,
                     price=price,

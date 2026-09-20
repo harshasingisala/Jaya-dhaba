@@ -1,4 +1,5 @@
 from __future__ import annotations
+from request_context import get_current_context
 
 import base64
 import hashlib
@@ -26,6 +27,8 @@ from schemas import OrderCreate, OrderStatusUpdate
 from services.billing import calculate_order_totals
 from services.inventory import deduct_stock_for_order
 from services.portion_pricing import resolve_unit_price
+from services import loyalty_engine as _loyalty_engine
+from services import customer_engine as _customer_engine
 from events import broker, order_topic_id
 from realtime import broadcast, notify_order_update
 from security_log import log_security_event
@@ -111,6 +114,10 @@ def serialize_order(order: Order, *, include_public_token: bool = False) -> dict
             "started_at": item.started_at.isoformat() if getattr(item, "started_at", None) else None,
             "ready_at": item.ready_at.isoformat() if getattr(item, "ready_at", None) else None,
             "is_addon": bool(getattr(item, "is_addon", False)),
+            "portion_id": str(item.portion_id) if getattr(item, "portion_id", None) else None,
+            "portion_name": getattr(item, "portion_name", "") or "",
+            "base_unit_price": getattr(item, "base_unit_price", 0) or item.unit_price,
+            "modifiers": [m.to_dict() for m in getattr(item, "modifiers", [])] if getattr(item, "modifiers", None) else [],
         })
     table_label = _order_table_label(order)
     split_charges = []
@@ -144,9 +151,20 @@ def serialize_order(order: Order, *, include_public_token: bool = False) -> dict
         "guest_name": order.guest_name,
         "guest_phone": order.guest_phone,
         "order_type": order.order_type,
+        "channel": getattr(order, "channel", "dine_in") or "dine_in",
         "source": getattr(order, "source", "customer"),
         "payment_method": getattr(order, "payment_method", "") or "",
         "payment_status": getattr(order, "payment_status", "unpaid") or "unpaid",
+        "discount_amount": int(getattr(order, "discount_amount", 0) or 0),
+        "discount_reason": getattr(order, "discount_reason", "") or "",
+        "parcel_charge": int(getattr(order, "parcel_charge", 0) or 0),
+        "round_off": int(getattr(order, "round_off", 0) or 0),
+        "paid_cash": int(getattr(order, "paid_cash", 0) or 0),
+        "paid_online": int(getattr(order, "paid_online", 0) or 0),
+        "change_returned": int(getattr(order, "change_returned", 0) or 0),
+        "waiter_name": getattr(order, "waiter_name", "") or "",
+        "cashier_name": getattr(order, "cashier_name", "") or "",
+        "shift_id": str(order.shift_id) if getattr(order, "shift_id", None) else None,
         "table_id": str(order.table_id) if order.table_id else None,
         "table_label": table_label,
         "table": table_label,
@@ -160,7 +178,8 @@ def serialize_order(order: Order, *, include_public_token: bool = False) -> dict
         "updated_at": order.updated_at.isoformat() if order.updated_at else None,
         "preparing_at": order.preparing_at.isoformat() if getattr(order, "preparing_at", None) else None,
         "served_at": order.served_at.isoformat() if getattr(order, "served_at", None) else None,
-        "archived_at": order.archived_at.isoformat() if getattr(order, "archived_at", None) else None,
+        "version": int(getattr(order, "version", 1) or 1),
+        "inventory_deducted": bool(getattr(order, "inventory_deducted", False)),
         "items": items,
     }
     if include_public_token:
@@ -542,10 +561,38 @@ def create_order():
             if not user_id:
                 return jsonify({"success": False, "message": "Login required to redeem loyalty points"}), 409
             user_row = session.execute(select(User).filter_by(id=user_id)).scalar_one_or_none()
-            if not user_row or user_row.loyalty_points < schema.loyalty_points_to_redeem:
+            if not user_row:
+                return jsonify({"success": False, "message": "User not found"}), 404
+            # Look up Customer record (Phase 3C) for authoritative balance check
+            from sqlalchemy import select as _sel
+            from models import Customer as _Cust
+            cust = session.execute(
+                _sel(_Cust).where(_Cust.user_id == user_id, _Cust.tenant_id == get_current_context().tenant_id)
+            ).scalar_one_or_none()
+            authoritative_balance = (
+                cust.loyalty_balance if cust is not None else user_row.loyalty_points
+            )
+            if authoritative_balance < schema.loyalty_points_to_redeem:
                 return jsonify({"success": False, "message": "Insufficient loyalty points"}), 409
             loyalty_discount = min(schema.loyalty_points_to_redeem, totals["total"])
-            user_row.loyalty_points -= loyalty_discount
+            # Deduct via loyalty_engine if Customer record exists (authoritative path)
+            if cust is not None:
+                try:
+                    _loyalty_engine.redeem_points(
+                        session,
+                        tenant_id=get_current_context().tenant_id,
+                        customer_id=cust.id,
+                        order_id=idempotency_key,  # Pre-flush placeholder; updated post-flush
+                        points_to_redeem=loyalty_discount,
+                        order_total_paise=totals["total"],
+                        idempotency_key=f"redeem:{idempotency_key}",
+                        user_id=user_id,
+                    )
+                except _loyalty_engine.InsufficientBalanceError as e:
+                    return jsonify({"success": False, "message": str(e)}), 409
+            else:
+                # Legacy path: still update User.loyalty_points for backward compat
+                user_row.loyalty_points -= loyalty_discount
             totals["total"] -= loyalty_discount
         
         # Create order

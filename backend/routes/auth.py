@@ -222,3 +222,76 @@ def me():
         "message": "User profile fetched",
         "data": {"user": user_data}
     })
+
+@bp.get("/auth/hierarchy")
+@require_role("customer")
+def get_hierarchy():
+    """Returns the authorized Tenancy, Group, Brand, and Outlet hierarchy for the user."""
+    user_id = uuid.UUID(g.current_user["id"])
+    with db.get_db() as session:
+        user = session.execute(select(User).filter_by(id=user_id)).scalar_one_or_none()
+        if not user or user.deleted_at:
+            return jsonify({"success": False, "message": "User not found"}), 404
+
+        from models import Tenant, RestaurantGroup, Brand, Outlet
+        
+        # If user is owner/admin, they get all outlets in their tenant.
+        # Otherwise they get only the outlet assigned to them.
+        tenant_id = user.tenant_id
+        is_global_admin = user.role in ("owner", "admin")
+        
+        tenant = session.execute(select(Tenant).filter_by(id=tenant_id)).scalar_one_or_none()
+        if not tenant:
+            return jsonify({"success": False, "message": "Tenant not found"}), 404
+
+        hierarchy = {
+            "tenant": {
+                "id": str(tenant.id),
+                "name": tenant.name,
+                "groups": []
+            }
+        }
+        
+        groups = session.execute(select(RestaurantGroup).filter_by(tenant_id=tenant_id)).scalars().all()
+        brands = session.execute(select(Brand).filter_by(tenant_id=tenant_id)).scalars().all()
+        
+        if is_global_admin:
+            outlets = session.execute(select(Outlet).filter_by(tenant_id=tenant_id)).scalars().all()
+        else:
+            outlets = session.execute(select(Outlet).filter_by(id=user.outlet_id)).scalars().all()
+            
+        # Build nested tree
+        group_map = {}
+        for g_obj in groups:
+            group_data = {
+                "id": str(g_obj.id),
+                "name": g_obj.name,
+                "brands": []
+            }
+            group_map[g_obj.id] = group_data
+            hierarchy["tenant"]["groups"].append(group_data)
+            
+        brand_map = {}
+        for b_obj in brands:
+            brand_data = {
+                "id": str(b_obj.id),
+                "name": b_obj.name,
+                "outlets": []
+            }
+            brand_map[b_obj.id] = brand_data
+            if b_obj.group_id in group_map:
+                group_map[b_obj.group_id]["brands"].append(brand_data)
+                
+        for o_obj in outlets:
+            outlet_data = {
+                "id": str(o_obj.id),
+                "name": o_obj.name,
+                "code": o_obj.code
+            }
+            if o_obj.brand_id in brand_map:
+                brand_map[o_obj.brand_id]["outlets"].append(outlet_data)
+
+    return jsonify({
+        "success": True,
+        "data": hierarchy
+    })

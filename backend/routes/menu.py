@@ -23,6 +23,17 @@ from validators import ValidationError, body, boolean, integer, raw_text, reject
 from utils.validation import validate_image_url
 
 
+from sqlalchemy import select
+from models import (
+    ChannelPricing,
+    ItemPortion,
+    MenuItem,
+    MenuItemModifierGroup,
+    ModifierGroup,
+    ModifierOption,
+    OutletPricingOverride,
+)
+
 bp = Blueprint("menu", __name__, url_prefix="/api")
 
 ENHANCE_JOBS: dict[str, dict] = {}
@@ -585,3 +596,308 @@ def delete_menu_item(item_id: str):
     broker.publish("kitchen", "menu.updated", {"item_id": item_id})
     broadcast("menu_update", {"action": "deleted", "item_id": item_id, "item": None})
     return jsonify({"status": "ok"})
+
+
+# ---------------------------------------------------------------------------
+# PHASE 3A.1: MODIFIERS, PORTIONS & PRICING MANAGEMENT APIS
+# ---------------------------------------------------------------------------
+
+@bp.get("/menu/modifiers/groups")
+@require_role("staff")
+def list_modifier_groups():
+    with db.get_db() as session:
+        groups = session.execute(
+            select(ModifierGroup)
+            .order_by(ModifierGroup.display_order, ModifierGroup.name)
+        ).scalars().all()
+        return jsonify({
+            "success": True,
+            "groups": [g_item.to_dict() for g_item in groups if g_item.active]
+        })
+
+
+@bp.post("/menu/modifiers/groups")
+@require_role("manager")
+def create_modifier_group():
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name") or "").strip()
+    if not name:
+        return jsonify({"success": False, "message": "Group name is required"}), 400
+
+    min_selection = max(0, int(data.get("min_selection") or 0))
+    max_selection = max(1, int(data.get("max_selection") or 1))
+    is_required = bool(data.get("is_required", False))
+    display_order = int(data.get("display_order") or 0)
+
+    with db.get_db() as session:
+        group = ModifierGroup(
+            name=name,
+            min_selection=min_selection,
+            max_selection=max_selection,
+            is_required=is_required,
+            display_order=display_order,
+            active=True,
+        )
+        session.add(group)
+        session.commit()
+        session.refresh(group)
+
+        audit(session, "menu.modifier_group.create", "modifier_group", str(group.id))
+        menu_cache.invalidate("menu:")
+        return jsonify({"success": True, "group": group.to_dict()}), 201
+
+
+@bp.post("/menu/modifiers/options")
+@require_role("manager")
+def create_modifier_option():
+    data = request.get_json(silent=True) or {}
+    group_id_raw = data.get("group_id")
+    name = str(data.get("name") or "").strip()
+    if not group_id_raw or not name:
+        return jsonify({"success": False, "message": "Group ID and name are required"}), 400
+
+    try:
+        group_id = uuid.UUID(str(group_id_raw))
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid group ID"}), 400
+
+    price = max(0, int(data.get("price") or 0))
+    is_default = bool(data.get("is_default", False))
+    display_order = int(data.get("display_order") or 0)
+
+    with db.get_db() as session:
+        group = session.get(ModifierGroup, group_id)
+        if not group:
+            return jsonify({"success": False, "message": "Modifier group not found"}), 404
+
+        option = ModifierOption(
+            group_id=group.id,
+            name=name,
+            price=price,
+            is_default=is_default,
+            display_order=display_order,
+            active=True,
+        )
+        session.add(option)
+        session.commit()
+        session.refresh(option)
+
+        audit(session, "menu.modifier_option.create", "modifier_option", str(option.id))
+        menu_cache.invalidate("menu:")
+        return jsonify({"success": True, "option": option.to_dict()}), 201
+
+
+@bp.post("/menu/items/<item_id>/modifier-groups")
+@require_role("manager")
+def attach_modifier_group(item_id: str):
+    data = request.get_json(silent=True) or {}
+    group_id_raw = data.get("group_id")
+    if not group_id_raw:
+        return jsonify({"success": False, "message": "group_id is required"}), 400
+
+    try:
+        i_uuid = uuid.UUID(str(item_id))
+        g_uuid = uuid.UUID(str(group_id_raw))
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid item or group ID"}), 400
+
+    with db.get_db() as session:
+        item = session.get(MenuItem, i_uuid)
+        group = session.get(ModifierGroup, g_uuid)
+        if not item or not group:
+            return jsonify({"success": False, "message": "Item or group not found"}), 404
+
+        existing = session.execute(
+            select(MenuItemModifierGroup).filter_by(menu_item_id=i_uuid, group_id=g_uuid)
+        ).scalar_one_or_none()
+
+        if existing:
+            return jsonify({"success": True, "message": "Group already attached", "link": existing.to_dict()}), 200
+
+        link = MenuItemModifierGroup(
+            menu_item_id=i_uuid,
+            group_id=g_uuid,
+            display_order=int(data.get("display_order") or 0),
+        )
+        session.add(link)
+        session.commit()
+        session.refresh(link)
+
+        audit(session, "menu.item_modifier_group.attach", "menu_item", str(i_uuid))
+        menu_cache.invalidate("menu:")
+        return jsonify({"success": True, "link": link.to_dict()}), 201
+
+
+@bp.get("/menu/items/<item_id>/portions")
+@require_role("staff")
+def list_item_portions(item_id: str):
+    try:
+        i_uuid = uuid.UUID(str(item_id))
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid item ID"}), 400
+
+    with db.get_db() as session:
+        portions = session.execute(
+            select(ItemPortion).filter_by(menu_item_id=i_uuid).order_by(ItemPortion.display_order)
+        ).scalars().all()
+        return jsonify({
+            "success": True,
+            "portions": [p.to_dict() for p in portions if p.active]
+        })
+
+
+@bp.post("/menu/items/<item_id>/portions")
+@require_role("manager")
+def create_item_portion(item_id: str):
+    try:
+        i_uuid = uuid.UUID(str(item_id))
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid item ID"}), 400
+
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name") or "").strip().lower()
+    price = data.get("price")
+    if not name or price is None or int(price) < 0:
+        return jsonify({"success": False, "message": "Valid portion name and non-negative price required"}), 400
+
+    price_int = int(price)
+    is_default = bool(data.get("is_default", False))
+    display_order = int(data.get("display_order") or 0)
+
+    with db.get_db() as session:
+        item = session.get(MenuItem, i_uuid)
+        if not item:
+            return jsonify({"success": False, "message": "Menu item not found"}), 404
+
+        portion = session.execute(
+            select(ItemPortion).filter_by(menu_item_id=i_uuid, name=name)
+        ).scalar_one_or_none()
+
+        if portion:
+            portion.price = price_int
+            portion.is_default = is_default
+            portion.display_order = display_order
+            portion.active = True
+        else:
+            portion = ItemPortion(
+                menu_item_id=i_uuid,
+                name=name,
+                price=price_int,
+                is_default=is_default,
+                display_order=display_order,
+                active=True,
+            )
+            session.add(portion)
+
+        session.commit()
+        session.refresh(portion)
+
+        audit(session, "menu.portion.upsert", "menu_item", str(i_uuid))
+        menu_cache.invalidate("menu:")
+        return jsonify({"success": True, "portion": portion.to_dict()}), 201
+
+
+@bp.post("/menu/items/<item_id>/channel-pricing")
+@require_role("manager")
+def set_channel_pricing(item_id: str):
+    try:
+        i_uuid = uuid.UUID(str(item_id))
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid item ID"}), 400
+
+    data = request.get_json(silent=True) or {}
+    channel_code = str(data.get("channel_code") or "").strip().lower()
+    price = data.get("price")
+    if not channel_code or price is None or int(price) < 0:
+        return jsonify({"success": False, "message": "Valid channel_code and non-negative price required"}), 400
+
+    portion_id_raw = data.get("portion_id")
+    portion_id = uuid.UUID(str(portion_id_raw)) if portion_id_raw else None
+
+    with db.get_db() as session:
+        item = session.get(MenuItem, i_uuid)
+        if not item:
+            return jsonify({"success": False, "message": "Menu item not found"}), 404
+
+        cp = session.execute(
+            select(ChannelPricing).filter_by(
+                menu_item_id=i_uuid, portion_id=portion_id, channel_code=channel_code
+            )
+        ).scalar_one_or_none()
+
+        if cp:
+            cp.price = int(price)
+            cp.active = True
+        else:
+            cp = ChannelPricing(
+                menu_item_id=i_uuid,
+                portion_id=portion_id,
+                channel_code=channel_code,
+                price=int(price),
+                active=True,
+            )
+            session.add(cp)
+
+        session.commit()
+        session.refresh(cp)
+
+        audit(session, "menu.channel_pricing.set", "menu_item", str(i_uuid))
+        menu_cache.invalidate("menu:")
+        return jsonify({"success": True, "channel_pricing": cp.to_dict()}), 201
+
+
+@bp.post("/menu/items/<item_id>/outlet-overrides")
+@require_role("manager")
+def set_outlet_pricing_override(item_id: str):
+    try:
+        i_uuid = uuid.UUID(str(item_id))
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid item ID"}), 400
+
+    data = request.get_json(silent=True) or {}
+    outlet_id_raw = data.get("outlet_id")
+    price = data.get("price")
+    if not outlet_id_raw or price is None or int(price) < 0:
+        return jsonify({"success": False, "message": "Valid outlet_id and non-negative price required"}), 400
+
+    try:
+        o_uuid = uuid.UUID(str(outlet_id_raw))
+    except ValueError:
+        return jsonify({"success": False, "message": "Invalid outlet ID"}), 400
+
+    portion_id_raw = data.get("portion_id")
+    portion_id = uuid.UUID(str(portion_id_raw)) if portion_id_raw else None
+    channel_code = str(data.get("channel_code") or "").strip().lower() or None
+
+    with db.get_db() as session:
+        item = session.get(MenuItem, i_uuid)
+        if not item:
+            return jsonify({"success": False, "message": "Menu item not found"}), 404
+
+        override = session.execute(
+            select(OutletPricingOverride).filter_by(
+                outlet_id=o_uuid, menu_item_id=i_uuid, portion_id=portion_id, channel_code=channel_code
+            )
+        ).scalar_one_or_none()
+
+        if override:
+            override.price = int(price)
+            override.active = True
+        else:
+            override = OutletPricingOverride(
+                outlet_id=o_uuid,
+                menu_item_id=i_uuid,
+                portion_id=portion_id,
+                channel_code=channel_code,
+                price=int(price),
+                active=True,
+            )
+            session.add(override)
+
+        session.commit()
+        session.refresh(override)
+
+        audit(session, "menu.outlet_override.set", "menu_item", str(i_uuid))
+        menu_cache.invalidate("menu:")
+        return jsonify({"success": True, "outlet_override": override.to_dict()}), 201
+

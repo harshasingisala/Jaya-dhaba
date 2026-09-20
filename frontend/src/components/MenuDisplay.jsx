@@ -81,6 +81,36 @@ export default function MenuDisplay() {
           <p className="text-[11px] font-black uppercase tracking-[0.35em] text-heritage-espresso/70">Secunderabad Selection</p>
         </div>
 
+        {/* MENU NOTES & POLICIES */}
+        <div className="rounded-3xl border border-heritage-gold/25 bg-amber-50/60 p-6 md:p-8 backdrop-blur-sm shadow-sm">
+          <div className="flex items-center gap-3 mb-4 text-heritage-espresso">
+            <span className="text-xl">📋</span>
+            <h4 className="text-xs md:text-sm font-black uppercase tracking-[0.25em] text-heritage-espresso">Menu Notes & Policies</h4>
+          </div>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-heritage-espresso/80 font-semibold">
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-heritage-gold shrink-0" />
+              Order once placed will not be taken back or exchanged
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-heritage-gold shrink-0" />
+              Order will be served in 15–20 minutes
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-heritage-gold shrink-0" />
+              All items are subjected to availability
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-heritage-gold shrink-0" />
+              Menu prices are excluding GST
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-heritage-gold shrink-0" />
+              Catering services available for all occasions
+            </li>
+          </ul>
+        </div>
+
         {error && (
           <div className="bg-amber-50 border border-amber-200 p-6 rounded-3xl flex gap-4 items-center text-amber-800 animate-in fade-in slide-in-from-top-4">
             <AlertCircle size={20} />
