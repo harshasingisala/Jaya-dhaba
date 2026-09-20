@@ -6,15 +6,27 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from flask import Blueprint, jsonify, request
+from sqlalchemy import select, and_
 from db import get_db
 
 from request_context import DEFAULT_TENANT_ID, DEFAULT_OUTLET_ID, get_current_context
+from models import (
+    Tenant,
+    Outlet,
+    WhiteLabelConfig,
+    FraudIncident,
+    Device,
+    ShiftHandover,
+    InventoryItem,
+    RawMaterial,
+)
 from services.multi_outlet_command_service import MultiOutletCommandService
 from services.enterprise_financial_service import EnterpriseFinancialService
 from services.franchise_royalty_service import FranchiseRoyaltyService
 from services.executive_briefing_engine import ExecutiveBriefingEngine
+from services.branding_service import BrandingService
 
 enterprise_bp = Blueprint("enterprise", __name__, url_prefix="/api/v1/enterprise")
 
@@ -136,3 +148,162 @@ def get_daily_briefing():
             outlet_id=outlet_id,
         )
         return jsonify(briefing), 200
+
+
+@enterprise_bp.route("/alerts", methods=["GET"])
+def get_operational_alerts():
+    """Aggregates active high, medium, and low operational alerts."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    now = datetime.now(timezone.utc)
+    offline_threshold = now - timedelta(minutes=15)
+
+    alerts = []
+
+    with get_db() as db:
+        # 1. Unresolved Fraud Alerts (HIGH)
+        fraud_incidents = db.execute(
+            select(FraudIncident).where(
+                and_(FraudIncident.outlet_id == outlet_id, FraudIncident.is_resolved == False)
+            ).order_by(FraudIncident.created_at.desc())
+        ).scalars().all()
+        for f in fraud_incidents:
+            alerts.append({
+                "id": f"fraud-{f.id}",
+                "type": "FRAUD_INCIDENT",
+                "severity": "critical" if f.risk_score >= 80 else "high",
+                "title": f"Suspicious Activity: {f.incident_type.replace('_', ' ').title()}",
+                "description": f.details.get("reason", "Anomalous transaction flagged by Loss Prevention Engine."),
+                "created_at": f.created_at.isoformat() if f.created_at else None,
+                "entity_id": str(f.id),
+            })
+
+        # 2. Critical Low Stock (MEDIUM/HIGH)
+        low_stock_items = db.execute(
+            select(RawMaterial).where(
+                and_(
+                    RawMaterial.outlet_id == outlet_id,
+                    RawMaterial.current_stock <= RawMaterial.reorder_level,
+                    RawMaterial.active == True,
+                )
+            )
+        ).scalars().all()
+        for item in low_stock_items:
+            stock_val = float(item.current_stock)
+            reorder_val = float(item.reorder_level)
+            alerts.append({
+                "id": f"stock-{item.id}",
+                "type": "LOW_STOCK",
+                "severity": "high" if stock_val <= 0 else "medium",
+                "title": f"Low Stock: {item.name}",
+                "description": f"Current: {stock_val} {item.base_unit} (Reorder threshold: {reorder_val} {item.base_unit}).",
+                "created_at": now.isoformat(),
+                "entity_id": str(item.id),
+            })
+
+        # 3. Offline Terminals (MEDIUM)
+        offline_devices = db.execute(
+            select(Device).where(
+                and_(
+                    Device.outlet_id == outlet_id,
+                    Device.status == "active",
+                    Device.last_seen_at < offline_threshold,
+                )
+            )
+        ).scalars().all()
+        for dev in offline_devices:
+            alerts.append({
+                "id": f"device-{dev.id}",
+                "type": "OFFLINE_DEVICE",
+                "severity": "medium",
+                "title": f"Terminal Inactive: {dev.name}",
+                "description": f"No heartbeat received since {dev.last_seen_at.strftime('%H:%M:%S UTC') if dev.last_seen_at else 'pairing'}.",
+                "created_at": dev.last_seen_at.isoformat() if dev.last_seen_at else now.isoformat(),
+                "entity_id": str(dev.id),
+            })
+
+        # 4. Pending Shift Handovers (LOW)
+        pending_handovers = db.execute(
+            select(ShiftHandover).where(
+                and_(ShiftHandover.outlet_id == outlet_id, ShiftHandover.status == "pending")
+            )
+        ).scalars().all()
+        for h in pending_handovers:
+            alerts.append({
+                "id": f"handover-{h.id}",
+                "type": "SHIFT_HANDOVER_PENDING",
+                "severity": "low",
+                "title": f"Unverified Handover: {h.outgoing_staff_name} -> {h.incoming_staff_name}",
+                "description": f"Shift handover requires manager verification and cash sign-off.",
+                "created_at": h.created_at.isoformat() if h.created_at else None,
+                "entity_id": str(h.id),
+            })
+
+        return jsonify({
+            "alerts": alerts,
+            "count": len(alerts),
+            "summary": {
+                "critical": sum(1 for a in alerts if a["severity"] == "critical"),
+                "high": sum(1 for a in alerts if a["severity"] == "high"),
+                "medium": sum(1 for a in alerts if a["severity"] == "medium"),
+                "low": sum(1 for a in alerts if a["severity"] == "low"),
+            },
+        }), 200
+
+
+@enterprise_bp.route("/organization", methods=["GET"])
+def get_organization_settings():
+    """Retrieves organizational hierarchy, outlet metadata, and branding assets."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    with get_db() as db:
+        tenant = db.execute(select(Tenant).where(Tenant.id == tenant_id)).scalars().first()
+        outlet = db.execute(select(Outlet).where(Outlet.id == outlet_id)).scalars().first()
+        config = BrandingService.get_or_create_config(session=db, tenant_id=tenant_id)
+
+        return jsonify({
+            "tenant": tenant.to_dict() if tenant else None,
+            "outlet": outlet.to_dict() if outlet else None,
+            "branding": config.to_dict() if hasattr(config, "to_dict") else {
+                "id": str(config.id),
+                "tenant_id": str(config.tenant_id),
+                "app_title": config.app_title,
+                "primary_color": config.primary_color,
+                "secondary_color": config.secondary_color,
+                "receipt_header": config.receipt_header,
+                "receipt_footer": config.receipt_footer,
+            },
+        }), 200
+
+
+@enterprise_bp.route("/organization", methods=["PUT"])
+def update_organization_settings():
+    """Updates outlet operational details and white-label branding assets."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+    body = request.get_json(force=True) or {}
+
+    with get_db() as db:
+        outlet = db.execute(select(Outlet).where(Outlet.id == outlet_id)).scalars().first()
+        if outlet:
+            if "name" in body: outlet.name = str(body["name"]).strip()
+            if "address" in body: outlet.address = str(body["address"]).strip()
+            if "gstin" in body: outlet.gstin = str(body["gstin"]).strip()
+            if "fssai_lic" in body: outlet.fssai_lic = str(body["fssai_lic"]).strip()
+            if "phone" in body: outlet.phone = str(body["phone"]).strip()
+
+        branding_updates = {}
+        for k in ["app_title", "primary_color", "secondary_color", "receipt_header", "receipt_footer"]:
+            if k in body:
+                branding_updates[k] = body[k]
+
+        if branding_updates:
+            BrandingService.update_config(session=db, tenant_id=tenant_id, updates=branding_updates)
+
+        db.commit()
+        return jsonify({"status": "updated", "message": "Organization settings saved successfully."}), 200

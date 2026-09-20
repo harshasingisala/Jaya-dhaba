@@ -25,7 +25,10 @@ import {
   Building2,
   Building,
   Store,
-  Briefcase
+  Briefcase,
+  DollarSign,
+  Monitor,
+  ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api';
@@ -109,6 +112,10 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }) {
     { icon: <ClipboardCheck size={18} />, label: 'Stock Audits', path: '/admin/stock-counts', level: 'outlet' },
     { icon: <Users size={18} />, label: 'Reservations', path: '/admin/reservations', level: 'outlet' },
     { icon: <Briefcase size={18} />, label: 'Workforce & Tasks', path: '/admin/workforce', level: 'outlet' },
+    { icon: <DollarSign size={18} />, label: 'Financial CC & EOD', path: '/admin/finance', level: 'outlet' },
+    { icon: <Monitor size={18} />, label: 'Hardware Fleet', path: '/admin/fleet', level: 'outlet' },
+    { icon: <ShieldAlert size={18} />, label: 'Audit & Alerts', path: '/admin/audit', level: 'outlet' },
+    { icon: <Building2 size={18} />, label: 'Org & Branding', path: '/admin/organization', level: 'outlet' },
     { icon: <PieChart size={18} />, label: 'Intelligence', path: '/admin/analytics', level: 'outlet' },
     { icon: <Settings size={18} />, label: 'Operations', path: '/admin/settings', level: 'outlet' },
   ];

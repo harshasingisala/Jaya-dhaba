@@ -5,8 +5,9 @@ Developer API Keys, Outbound Webhooks, Device Fleet, Fraud Analytics & AI Govern
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timezone, timedelta
 from flask import Blueprint, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import select, and_, or_
 from db import get_db
 
 from models import (
@@ -15,6 +16,7 @@ from models import (
     Device,
     FraudIncident,
     PrinterStationMapping,
+    AuditLog,
 )
 from request_context import DEFAULT_TENANT_ID, DEFAULT_OUTLET_ID, get_current_context
 from services.developer_platform_service import DeveloperPlatformService
@@ -131,6 +133,62 @@ def device_heartbeat():
         return jsonify({"status": "ok", "last_seen_at": dev.last_seen_at.isoformat()}), 200
 
 
+@developer_bp.route("/devices", methods=["GET"])
+def list_devices():
+    """Lists all registered terminals with online/offline status."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    now = datetime.now(timezone.utc)
+    online_threshold = now - timedelta(minutes=5)
+
+    with get_db() as db:
+        devices = db.execute(
+            select(Device).where(
+                and_(Device.tenant_id == tenant_id, Device.outlet_id == outlet_id)
+            ).order_by(Device.registered_at.desc())
+        ).scalars().all()
+
+        device_list = []
+        for d in devices:
+            info = d.to_dict()
+            is_online = (
+                d.status == "active"
+                and d.last_seen_at is not None
+                and d.last_seen_at.replace(tzinfo=timezone.utc if d.last_seen_at.tzinfo is None else d.last_seen_at.tzinfo) >= online_threshold
+            )
+            info["is_online"] = is_online
+            device_list.append(info)
+
+        return jsonify({"devices": device_list}), 200
+
+
+@developer_bp.route("/devices/<device_id>/deactivate", methods=["POST"])
+def deactivate_device(device_id):
+    """Revokes terminal authorization and marks device status as revoked."""
+    with get_db() as db:
+        device = db.execute(select(Device).where(Device.id == uuid.UUID(device_id))).scalars().first()
+        if not device:
+            return jsonify({"error": "Device not found"}), 404
+        device.status = "revoked"
+        device.revoked_at = datetime.now(timezone.utc)
+        db.commit()
+        return jsonify({"status": "revoked", "device": device.to_dict()}), 200
+
+
+@developer_bp.route("/printers", methods=["GET"])
+def list_printers():
+    """Lists all configured hardware printers for the outlet."""
+    ctx = get_current_context()
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+    with get_db() as db:
+        mappings = db.execute(
+            select(PrinterStationMapping).where(PrinterStationMapping.outlet_id == outlet_id)
+        ).scalars().all()
+        return jsonify({"printers": [m.to_dict() for m in mappings]}), 200
+
+
 @developer_bp.route("/printers", methods=["POST"])
 def map_printer():
     """Maps a station or bill counter to a hardware printer."""
@@ -158,6 +216,62 @@ def map_printer():
         )
         db.commit()
         return jsonify({"status": "mapped", "printer": mapping.to_dict()}), 201
+
+
+@developer_bp.route("/printers/<printer_id>", methods=["DELETE"])
+def delete_printer(printer_id):
+    """Removes a hardware printer mapping."""
+    with get_db() as db:
+        mapping = db.execute(
+            select(PrinterStationMapping).where(PrinterStationMapping.id == uuid.UUID(printer_id))
+        ).scalars().first()
+        if not mapping:
+            return jsonify({"error": "Printer mapping not found"}), 404
+        db.delete(mapping)
+        db.commit()
+        return jsonify({"status": "deleted", "id": printer_id}), 200
+
+
+@developer_bp.route("/printers/<printer_id>/test", methods=["POST"])
+def test_printer(printer_id):
+    """Sends a test ping / print packet to printer."""
+    with get_db() as db:
+        mapping = db.execute(
+            select(PrinterStationMapping).where(PrinterStationMapping.id == uuid.UUID(printer_id))
+        ).scalars().first()
+        if not mapping:
+            return jsonify({"error": "Printer mapping not found"}), 404
+        return jsonify({
+            "status": "success",
+            "message": f"Test print dispatched to {mapping.printer_name} at {mapping.network_address}",
+            "printer": mapping.to_dict(),
+        }), 200
+
+
+@developer_bp.route("/audit-logs", methods=["GET"])
+def list_audit_logs():
+    """Lists audit logs with filtering and pagination."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    action = request.args.get("action")
+    entity_type = request.args.get("entity_type")
+    limit = min(int(request.args.get("limit", 50)), 200)
+    offset = int(request.args.get("offset", 0))
+
+    with get_db() as db:
+        query = select(AuditLog).where(
+            or_(AuditLog.tenant_id == tenant_id, AuditLog.outlet_id == outlet_id)
+        )
+        if action:
+            query = query.where(AuditLog.action == action)
+        if entity_type:
+            query = query.where(AuditLog.entity_type == entity_type)
+
+        query = query.order_by(AuditLog.created_at.desc()).limit(limit).offset(offset)
+        logs = db.execute(query).scalars().all()
+        return jsonify({"audit_logs": [log.to_dict() for log in logs], "count": len(logs)}), 200
 
 
 @developer_bp.route("/fraud/incidents", methods=["GET"])

@@ -31,12 +31,13 @@ from .reconciliation import reconciliation_bp
 from .kitchen_matrix import kitchen_matrix_bp
 from .delivery import delivery_bp
 from .jaya_ai import jaya_ai_bp
-# Phase 4 — Enterprise SaaS, Central Kitchen, Multi-Outlet, Workforce, Developer Platform
+# Phase 4 — Enterprise SaaS, Central Kitchen, Multi-Outlet, Workforce, Developer Platform, Finance
 from .enterprise import enterprise_bp
 from .central_kitchen import ck_bp
 from .saas import saas_bp
 from .workforce import workforce_bp
 from .developer import developer_bp
+from .finance import finance_bp
 # Phase 3D — Aggregator Webhooks
 from .webhooks import bp as webhooks_bp
 # Phase 4 — JayaAI, Voice POS
@@ -85,6 +86,7 @@ def register_blueprints(app):
     app.register_blueprint(saas_bp)
     app.register_blueprint(workforce_bp)
     app.register_blueprint(developer_bp)
+    app.register_blueprint(finance_bp)
     # Phase 3D — Aggregator Webhooks
     app.register_blueprint(webhooks_bp)
     # Phase 4 — JayaAI, Voice POS

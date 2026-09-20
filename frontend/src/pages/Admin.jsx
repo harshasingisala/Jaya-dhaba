@@ -41,6 +41,11 @@ const InterOutletTransfers = React.lazy(() => import('./Admin/views/InterOutletT
 const CentralKitchenManager = React.lazy(() => import('./Admin/views/CentralKitchenManager'));
 // Phase 4.5 Workforce Suite
 const WorkforceCommandCenter = React.lazy(() => import('./Admin/views/WorkforceCommandCenter'));
+// Phase 4.6 & 4.8 Enterprise Operations & Financial Command Center
+const DeviceFleetManager = React.lazy(() => import('./Admin/views/DeviceFleetManager'));
+const AuditCenter = React.lazy(() => import('./Admin/views/AuditCenter'));
+const OrganizationSettings = React.lazy(() => import('./Admin/views/OrganizationSettings'));
+const FinancialCommandCenter = React.lazy(() => import('./Admin/views/FinancialCommandCenter'));
 
 export { getAdminAudioCtx, playNewOrderSound, playWaiterCallSound };
 
@@ -171,6 +176,11 @@ function AdminInner() {
               {/* Phase 4.5 Workforce Route */}
               <Route path="/workforce" element={<WorkforceCommandCenter />} />
               <Route path="/workforce/*" element={<WorkforceCommandCenter />} />
+              {/* Phase 4.6 & 4.8 Enterprise Operations & Finance */}
+              <Route path="/fleet" element={<DeviceFleetManager />} />
+              <Route path="/audit" element={<AuditCenter />} />
+              <Route path="/organization" element={<OrganizationSettings />} />
+              <Route path="/finance" element={<FinancialCommandCenter />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

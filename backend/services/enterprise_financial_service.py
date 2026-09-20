@@ -51,11 +51,14 @@ class EnterpriseFinancialService:
             and_(Outlet.tenant_id == tenant_id, Outlet.status == "active")
         )
         if outlet_id:
-            query = query.where(Outlet.id == outlet_id)
+            oid = uuid.UUID(str(outlet_id)) if isinstance(outlet_id, str) else outlet_id
+            query = query.where(Outlet.id == oid)
         elif brand_id:
-            query = query.where(Outlet.brand_id == brand_id)
+            bid = uuid.UUID(str(brand_id)) if isinstance(brand_id, str) else brand_id
+            query = query.where(Outlet.brand_id == bid)
         elif group_id:
-            query = query.where(Outlet.group_id == group_id)
+            gid = uuid.UUID(str(group_id)) if isinstance(group_id, str) else group_id
+            query = query.where(Outlet.group_id == gid)
 
         outlets = session.execute(query).scalars().all()
         outlet_ids = [o.id for o in outlets]
@@ -89,12 +92,27 @@ class EnterpriseFinancialService:
             select(OrderCogsSnapshot).where(OrderCogsSnapshot.order_id.in_(month_order_ids))
         ).scalars().all() if month_order_ids else []
 
-        total_cogs = sum((s.total_cogs for s in cogs_snapshots), Decimal("0.00")).quantize(
-            Decimal("0.01"), rounding=ROUND_HALF_UP
-        )
-        if not total_cogs and net_sales > Decimal("0.00"):
+        if cogs_snapshots:
+            total_cogs = sum((s.total_cogs for s in cogs_snapshots), Decimal("0.00")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP
+            )
+            is_cogs_estimated = False
+            cogs_provenance = "EXACT_RECIPE_AUDITED"
+            cogs_confidence = "100%"
+            provenance_notes = "COGS calculated from exact ingredient recipe batch depletion snapshots."
+        elif net_sales > Decimal("0.00"):
             # Fallback benchmark estimation: 32% standard food cost
             total_cogs = (net_sales * Decimal("0.32")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            is_cogs_estimated = True
+            cogs_provenance = "ESTIMATED_BENCHMARK_32_PCT"
+            cogs_confidence = "ESTIMATED"
+            provenance_notes = "Estimated benchmark food cost (32%) applied due to absence of recipe COGS snapshots for this period."
+        else:
+            total_cogs = Decimal("0.00")
+            is_cogs_estimated = False
+            cogs_provenance = "ZERO_SALES"
+            cogs_confidence = "EXACT"
+            provenance_notes = "Zero net sales in selected period."
 
         gross_profit = (net_sales - total_cogs).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         gross_margin_pct = (
@@ -128,15 +146,15 @@ class EnterpriseFinancialService:
         # 4. Operating Overheads (Aggregator commissions + Franchise royalties)
         reconciliations = session.execute(
             select(AggregatorOrderReconciliation).where(
-                AggregatorOrderReconciliation.outlet_id.in_(outlet_ids)
+                and_(
+                    AggregatorOrderReconciliation.outlet_id.in_(outlet_ids),
+                    AggregatorOrderReconciliation.order_id.in_(month_order_ids),
+                )
             )
-        ).scalars().all()
-        month_recons = [
-            r for r in reconciliations
-            if r.created_at and r.created_at.strftime("%Y-%m") == month_period
-        ]
+        ).scalars().all() if month_order_ids else []
+
         platform_commissions = sum(
-            (r.platform_commission for r in month_recons), Decimal("0.00")
+            ((r.commission_deducted or Decimal("0.00")) for r in reconciliations), Decimal("0.00")
         ).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
         franchise_ledgers = session.execute(
@@ -185,5 +203,13 @@ class EnterpriseFinancialService:
                 },
                 "net_operating_profit": float(net_operating_profit),
                 "net_margin_pct": net_margin_pct,
+                "provenance": {
+                    "cogs_method": cogs_provenance,
+                    "is_cogs_estimated": is_cogs_estimated,
+                    "cogs_confidence": cogs_confidence,
+                    "provenance_notes": provenance_notes,
+                    "order_count": len(month_orders),
+                    "recipe_snapshot_count": len(cogs_snapshots),
+                },
             },
         }

@@ -1243,6 +1243,21 @@ class AuditLog(Base, OutletScopedMixin):
 
         super().__init__(**kwargs)
 
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "tenant_id": str(self.tenant_id) if getattr(self, "tenant_id", None) else None,
+            "outlet_id": str(self.outlet_id) if getattr(self, "outlet_id", None) else None,
+            "user_id": str(self.user_id) if self.user_id else None,
+            "action": self.action,
+            "entity_type": self.entity_type,
+            "entity_id": self.entity_id,
+            "payload": self.payload or {},
+            "ip_address": self.ip_address,
+            "user_agent": self.user_agent,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
 
 class Campaign(Base, TenantScopedMixin):
     """Promo code / coupon table (NOTE: despite the name, this is a coupon table, not a campaign engine).
@@ -1406,8 +1421,32 @@ class DailyClosure(Base, OutletScopedMixin):
     closed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     revenue: Mapped[int] = mapped_column(Integer, default=0)
     orders: Mapped[int] = mapped_column(Integer, default=0)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
+    closing_cash_declared: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    closing_cash_expected: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    variance: Mapped[Optional[int]] = mapped_column(Integer, nullable=True, default=0, server_default="0")
+    z_report_number: Mapped[Optional[str]] = mapped_column(String(60), nullable=True)
+    details: Mapped[dict] = mapped_column(JSON, nullable=True, default=dict)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True, default=lambda: datetime.now(timezone.utc))
     created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "tenant_id": str(self.tenant_id) if getattr(self, "tenant_id", None) else None,
+            "outlet_id": str(self.outlet_id) if getattr(self, "outlet_id", None) else None,
+            "closed_at": self.closed_at.isoformat() if self.closed_at else None,
+            "revenue": self.revenue,
+            "orders": self.orders,
+            "closing_cash_declared": self.closing_cash_declared,
+            "closing_cash_expected": self.closing_cash_expected,
+            "variance": self.variance,
+            "z_report_number": self.z_report_number,
+            "details": self.details or {},
+            "notes": self.notes or "",
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "created_by": str(self.created_by) if self.created_by else None,
+        }
 
 
 # ===========================================================================

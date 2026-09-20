@@ -1476,6 +1476,34 @@ const api = {
   verifyShiftHandover: async (id, data) => request(`/api/v1/workforce/handover/${id}/verify`, { method: 'POST', body: JSON.stringify(data) }),
   getWorkforceAnalytics: async () => request('/api/v1/workforce/analytics'),
 
+  // Hardware Fleet & Devices (Phase 4.6)
+  getDevices: async () => request('/api/v1/developer/devices'),
+  generatePairingCode: async (data) => request('/api/v1/developer/devices/pairing-code', { method: 'POST', body: JSON.stringify(data) }),
+  claimPairingCode: async (pin) => request('/api/v1/developer/devices/claim', { method: 'POST', body: JSON.stringify({ pairing_pin: pin }) }),
+  deactivateDevice: async (id) => request(`/api/v1/developer/devices/${id}/deactivate`, { method: 'POST' }),
+  getPrinters: async () => request('/api/v1/developer/printers'),
+  mapPrinter: async (data) => request('/api/v1/developer/printers', { method: 'POST', body: JSON.stringify(data) }),
+  deletePrinter: async (id) => request(`/api/v1/developer/printers/${id}`, { method: 'DELETE' }),
+  testPrinter: async (id) => request(`/api/v1/developer/printers/${id}/test`, { method: 'POST' }),
+
+  // Audit & Operations Center (Phase 4.6)
+  getAuditLogs: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/developer/audit-logs${qs ? `?${qs}` : ''}`);
+  },
+  getFraudIncidents: async () => request('/api/v1/developer/fraud/incidents'),
+  resolveFraudIncident: async (id, data) => request(`/api/v1/developer/fraud/incidents/${id}/resolve`, { method: 'POST', body: JSON.stringify(data) }),
+  getOperationalAlerts: async () => request('/api/v1/enterprise/alerts'),
+  getOrganizationSettings: async () => request('/api/v1/enterprise/organization'),
+  updateOrganizationSettings: async (data) => request('/api/v1/enterprise/organization', { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Financial Command Center (Phase 4.8)
+  getEodSummary: async (date) => request(`/api/v1/finance/eod/summary${date ? `?date=${date}` : ''}`),
+  executeEodClose: async (data) => request('/api/v1/finance/eod/close', { method: 'POST', body: JSON.stringify(data) }),
+  getCashReconciliation: async (date) => request(`/api/v1/finance/reconciliation/cash${date ? `?date=${date}` : ''}`),
+  getPaymentReconciliation: async (date) => request(`/api/v1/finance/reconciliation/payments${date ? `?date=${date}` : ''}`),
+  getFinancialPnl: async (month) => request(`/api/v1/finance/pnl${month ? `?month=${month}` : ''}`),
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();
