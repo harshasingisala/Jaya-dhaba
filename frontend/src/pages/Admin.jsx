@@ -46,6 +46,8 @@ const DeviceFleetManager = React.lazy(() => import('./Admin/views/DeviceFleetMan
 const AuditCenter = React.lazy(() => import('./Admin/views/AuditCenter'));
 const OrganizationSettings = React.lazy(() => import('./Admin/views/OrganizationSettings'));
 const FinancialCommandCenter = React.lazy(() => import('./Admin/views/FinancialCommandCenter'));
+// Phase 4.11 JayaAI Copilot
+const JayaAICopilot = React.lazy(() => import('./Admin/views/JayaAICopilot'));
 
 export { getAdminAudioCtx, playNewOrderSound, playWaiterCallSound };
 
@@ -181,6 +183,9 @@ function AdminInner() {
               <Route path="/audit" element={<AuditCenter />} />
               <Route path="/organization" element={<OrganizationSettings />} />
               <Route path="/finance" element={<FinancialCommandCenter />} />
+              {/* Phase 4.11 JayaAI Copilot */}
+              <Route path="/copilot" element={<JayaAICopilot />} />
+              <Route path="/ai" element={<JayaAICopilot />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

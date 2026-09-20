@@ -1,11 +1,15 @@
 """
 JayaAI Intelligence & Automation Blueprint:
-Exposes grounded read-only analytics, action preview & confirmation,
+Exposes grounded read-only analytics, explain mode, action preview & confirmation,
 demand forecasting, BCG menu matrix, predictive churn, and voice POS staging.
+Strictly guarantees:
+1. READ -> EXPLAIN -> PREVIEW -> CONFIRM -> EXECUTE pipeline
+2. AI actions never bypass RBAC authorization (non-managers cannot execute mutations)
+3. Estimated financial figures are explicitly flagged, never labeled exact
 """
 from __future__ import annotations
 import uuid
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, g
 from sqlalchemy import select
 
 import db
@@ -52,6 +56,31 @@ def execute_ai_query():
             return jsonify({"error": str(ex)}), 500
 
 
+@jaya_ai_bp.route("/explain", methods=["POST"])
+@require_auth
+def explain_ai_metric():
+    data = request.get_json() or {}
+    topic_or_query = data.get("topic") or data.get("query")
+    if not topic_or_query:
+        return jsonify({"error": "topic or query string is required"}), 400
+
+    ctx = get_current_context()
+    tenant_id = ctx.tenant_id if ctx else DEFAULT_TENANT_ID
+    outlet_id = ctx.outlet_id if ctx else DEFAULT_OUTLET_ID
+
+    with db.get_db() as session:
+        try:
+            explanation = JayaAIQueryEngine.explain_query_or_metric(
+                session=session,
+                topic_or_query=topic_or_query,
+                tenant_id=tenant_id,
+                outlet_id=outlet_id,
+            )
+            return jsonify(explanation), 200
+        except Exception as ex:
+            return jsonify({"error": str(ex)}), 500
+
+
 # =============================================================================
 # 2. ACTION MODE (READ -> EXPLAIN -> PREVIEW -> CONFIRM -> EXECUTE)
 # =============================================================================
@@ -70,7 +99,8 @@ def preview_action():
     ctx = get_current_context()
     tenant_id = ctx.tenant_id if ctx else DEFAULT_TENANT_ID
     outlet_id = ctx.outlet_id if ctx else DEFAULT_OUTLET_ID
-    actor_id = getattr(ctx, "actor_id", None) if ctx else None
+    actor_id = getattr(ctx, "actor_id", None) or (getattr(g, "current_user", {}).get("id"))
+    actor_role = getattr(ctx, "role", None) or (getattr(g, "current_user", {}).get("role", "manager"))
 
     with db.get_db() as session:
         try:
@@ -78,7 +108,8 @@ def preview_action():
                 session=session,
                 action_type=action_type,
                 params=params,
-                actor_id=actor_id,
+                actor_id=uuid.UUID(str(actor_id)) if actor_id else None,
+                actor_role=actor_role,
                 reason=reason,
                 tenant_id=tenant_id,
                 outlet_id=outlet_id,
@@ -97,6 +128,7 @@ def preview_action():
 
 
 @jaya_ai_bp.route("/action/confirm", methods=["POST"])
+@jaya_ai_bp.route("/action/execute", methods=["POST"])
 @require_auth
 def confirm_action():
     data = request.get_json() or {}
@@ -106,18 +138,24 @@ def confirm_action():
 
     ctx = get_current_context()
     tenant_id = ctx.tenant_id if ctx else DEFAULT_TENANT_ID
-    actor_id = getattr(ctx, "actor_id", None) if ctx else None
+    actor_id = getattr(ctx, "actor_id", None) or (getattr(g, "current_user", {}).get("id"))
+    actor_role = getattr(ctx, "role", None) or (getattr(g, "current_user", {}).get("role", "waiter"))
+    permissions = getattr(ctx, "permissions", None) or (getattr(g, "current_user", {}).get("permissions", []))
 
     with db.get_db() as session:
         try:
             res = JayaAIActionEngine.confirm_and_execute(
                 session=session,
                 action_id=action_id,
-                actor_id=actor_id,
+                actor_id=uuid.UUID(str(actor_id)) if actor_id else None,
+                actor_role=actor_role,
+                permissions=permissions,
                 tenant_id=tenant_id,
             )
             session.commit()
             return jsonify(res), 200
+        except PermissionError as p_err:
+            return jsonify({"error": str(p_err)}), 403
         except Exception as ex:
             return jsonify({"error": str(ex)}), 400
 
@@ -132,20 +170,46 @@ def rollback_action():
 
     ctx = get_current_context()
     tenant_id = ctx.tenant_id if ctx else DEFAULT_TENANT_ID
-    actor_id = getattr(ctx, "actor_id", None) if ctx else None
+    actor_id = getattr(ctx, "actor_id", None) or (getattr(g, "current_user", {}).get("id"))
+    actor_role = getattr(ctx, "role", None) or (getattr(g, "current_user", {}).get("role", "waiter"))
+    permissions = getattr(ctx, "permissions", None) or (getattr(g, "current_user", {}).get("permissions", []))
 
     with db.get_db() as session:
         try:
             res = JayaAIActionEngine.rollback_action(
                 session=session,
                 action_id=action_id,
-                actor_id=actor_id,
+                actor_id=uuid.UUID(str(actor_id)) if actor_id else None,
+                actor_role=actor_role,
+                permissions=permissions,
                 tenant_id=tenant_id,
             )
             session.commit()
             return jsonify(res), 200
+        except PermissionError as p_err:
+            return jsonify({"error": str(p_err)}), 403
         except Exception as ex:
             return jsonify({"error": str(ex)}), 400
+
+
+@jaya_ai_bp.route("/action/logs", methods=["GET"])
+@require_auth
+def list_action_logs():
+    ctx = get_current_context()
+    tenant_id = ctx.tenant_id if ctx else DEFAULT_TENANT_ID
+    outlet_id = ctx.outlet_id if ctx else None
+    status = request.args.get("status")
+    limit = int(request.args.get("limit", 50))
+
+    with db.get_db() as session:
+        logs = JayaAIActionEngine.list_action_logs(
+            session=session,
+            tenant_id=tenant_id,
+            outlet_id=outlet_id,
+            status=status,
+            limit=limit,
+        )
+        return jsonify({"action_logs": logs}), 200
 
 
 # =============================================================================
@@ -289,13 +353,13 @@ def stage_voice_order():
     ctx = get_current_context()
     tenant_id = ctx.tenant_id if ctx else DEFAULT_TENANT_ID
     outlet_id = ctx.outlet_id if ctx else DEFAULT_OUTLET_ID
-    actor_id = getattr(ctx, "actor_id", None) if ctx else None
+    actor_id = getattr(ctx, "actor_id", None) or (getattr(g, "current_user", {}).get("id"))
 
     with db.get_db() as session:
         staged = VoicePOSEngine.parse_and_stage_voice_command(
             session=session,
             voice_text=speech_text,
-            waiter_id=actor_id,
+            waiter_id=uuid.UUID(str(actor_id)) if actor_id else None,
             tenant_id=tenant_id,
             outlet_id=outlet_id,
         )

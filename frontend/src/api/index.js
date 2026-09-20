@@ -1511,6 +1511,19 @@ const api = {
   updatePrintJobStatus: async (jobId, status, errorMsg = null) => request(`/api/pos/sync/print-jobs/${jobId}/status`, { method: 'POST', body: JSON.stringify({ status, error_message: errorMsg }) }),
   getSyncHealth: async () => request('/api/pos/sync/health'),
 
+  // JayaAI Restaurant Intelligence & Copilot (Phase 4.11)
+  executeAiQuery: async (query) => request('/api/v1/ai/query', { method: 'POST', body: JSON.stringify({ query }) }),
+  explainAiMetric: async (topic) => request('/api/v1/ai/explain', { method: 'POST', body: JSON.stringify({ topic }) }),
+  previewAiAction: async (actionType, params = {}, reason = '') => request('/api/v1/ai/action/preview', { method: 'POST', body: JSON.stringify({ action_type: actionType, params, reason }) }),
+  confirmAiAction: async (actionId) => request('/api/v1/ai/action/confirm', { method: 'POST', body: JSON.stringify({ action_id: actionId }) }),
+  rollbackAiAction: async (actionId) => request('/api/v1/ai/action/rollback', { method: 'POST', body: JSON.stringify({ action_id: actionId }) }),
+  getAiActionLogs: async (status = '', limit = 50) => request(`/api/v1/ai/action/logs?limit=${limit}${status ? `&status=${status}` : ''}`),
+  getAiForecast: async (days = 7) => request(`/api/v1/ai/forecast?days=${days}`),
+  getAiMenuMatrix: async () => request('/api/v1/ai/menu-matrix'),
+  getAiChurnRisks: async () => request('/api/v1/ai/churn-risks'),
+  getAiUpsellRules: async () => request('/api/v1/ai/upsell-rules'),
+  stageVoiceOrder: async (speechText) => request('/api/v1/ai/voice-pos/stage', { method: 'POST', body: JSON.stringify({ speech_text: speechText }) }),
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();
