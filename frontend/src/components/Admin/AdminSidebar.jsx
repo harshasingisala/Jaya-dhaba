@@ -29,7 +29,8 @@ import {
   DollarSign,
   Monitor,
   ShieldAlert,
-  Sparkles
+  Sparkles,
+  Webhook
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api';
@@ -118,6 +119,7 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }) {
     { icon: <ShieldAlert size={18} />, label: 'Audit & Alerts', path: '/admin/audit', level: 'outlet' },
     { icon: <Building2 size={18} />, label: 'Org & Branding', path: '/admin/organization', level: 'outlet' },
     { icon: <Sparkles size={18} />, label: 'JayaAI Copilot', path: '/admin/copilot', level: 'outlet' },
+    { icon: <Webhook size={18} />, label: 'Integrations & Hub', path: '/admin/integrations', level: 'outlet' },
     { icon: <PieChart size={18} />, label: 'Intelligence', path: '/admin/analytics', level: 'outlet' },
     { icon: <Settings size={18} />, label: 'Operations', path: '/admin/settings', level: 'outlet' },
   ];

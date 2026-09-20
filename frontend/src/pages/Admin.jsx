@@ -48,6 +48,8 @@ const OrganizationSettings = React.lazy(() => import('./Admin/views/Organization
 const FinancialCommandCenter = React.lazy(() => import('./Admin/views/FinancialCommandCenter'));
 // Phase 4.11 JayaAI Copilot
 const JayaAICopilot = React.lazy(() => import('./Admin/views/JayaAICopilot'));
+// Phase 4.9 Integration Platform & Webhook Hub
+const IntegrationHub = React.lazy(() => import('./Admin/views/IntegrationHub'));
 
 export { getAdminAudioCtx, playNewOrderSound, playWaiterCallSound };
 
@@ -186,6 +188,9 @@ function AdminInner() {
               {/* Phase 4.11 JayaAI Copilot */}
               <Route path="/copilot" element={<JayaAICopilot />} />
               <Route path="/ai" element={<JayaAICopilot />} />
+              {/* Phase 4.9 Integration Platform & Webhook Hub */}
+              <Route path="/integrations" element={<IntegrationHub />} />
+              <Route path="/developer" element={<IntegrationHub />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

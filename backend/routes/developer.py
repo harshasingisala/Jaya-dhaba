@@ -4,6 +4,7 @@ Developer API Keys, Outbound Webhooks, Device Fleet, Fraud Analytics & AI Govern
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from datetime import datetime, timezone, timedelta
 from flask import Blueprint, jsonify, request
@@ -59,9 +60,28 @@ def list_api_keys():
     tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
     with get_db() as db:
         keys = db.execute(
-            select(TenantApiKey).where(TenantApiKey.tenant_id == tenant_id)
+            select(TenantApiKey).where(
+                and_(TenantApiKey.tenant_id == tenant_id, TenantApiKey.is_active == True)
+            )
         ).scalars().all()
         return jsonify({"api_keys": [k.to_dict() for k in keys]}), 200
+
+
+@developer_bp.route("/api-keys/<key_id>", methods=["DELETE"])
+def revoke_api_key(key_id: str):
+    """Revokes a developer API key."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    with get_db() as db:
+        success = DeveloperPlatformService.revoke_api_key(
+            session=db,
+            tenant_id=tenant_id,
+            key_id=uuid.UUID(key_id),
+        )
+        db.commit()
+        if not success:
+            return jsonify({"error": "API key not found"}), 404
+        return jsonify({"message": "API key revoked successfully"}), 200
 
 
 @developer_bp.route("/webhooks", methods=["POST"])
@@ -70,9 +90,11 @@ def create_webhook():
     ctx = get_current_context()
     tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
     body = request.get_json(force=True) or {}
-    url = body["target_url"]
+    url = body.get("target_url")
+    if not url:
+        return jsonify({"error": "target_url is required"}), 400
     events = body.get("events", ["order.created", "stock.low"])
-    secret = body.get("secret", "default_secret_string")
+    secret = body.get("secret", secrets.token_hex(16))
 
     with get_db() as db:
         sub = DeveloperPlatformService.create_webhook_subscription(
@@ -83,7 +105,96 @@ def create_webhook():
             secret=secret,
         )
         db.commit()
-        return jsonify({"status": "created", "subscription": sub.to_dict()}), 201
+        return jsonify({"status": "created", "subscription": sub.to_dict(), "secret": secret}), 201
+
+
+@developer_bp.route("/webhooks", methods=["GET"])
+def list_webhooks():
+    """Lists active webhook subscriptions for a tenant."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    with get_db() as db:
+        subs = DeveloperPlatformService.list_webhook_subscriptions(session=db, tenant_id=tenant_id)
+        return jsonify({"subscriptions": [s.to_dict() for s in subs]}), 200
+
+
+@developer_bp.route("/webhooks/<subscription_id>", methods=["DELETE"])
+def delete_webhook(subscription_id: str):
+    """Deactivates an outbound webhook subscription."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    with get_db() as db:
+        success = DeveloperPlatformService.delete_webhook_subscription(
+            session=db,
+            tenant_id=tenant_id,
+            subscription_id=uuid.UUID(subscription_id),
+        )
+        db.commit()
+        if not success:
+            return jsonify({"error": "Webhook subscription not found"}), 404
+        return jsonify({"message": "Webhook subscription deleted successfully"}), 200
+
+
+@developer_bp.route("/webhooks/deliveries", methods=["GET"])
+def list_webhook_deliveries():
+    """Returns immutable outbound webhook delivery logs with status and attempt counts."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    limit = int(request.args.get("limit", 50))
+    with get_db() as db:
+        deliveries = DeveloperPlatformService.list_deliveries(session=db, tenant_id=tenant_id, limit=limit)
+        return jsonify({"deliveries": deliveries}), 200
+
+
+@developer_bp.route("/webhooks/deliveries/<delivery_id>/redeliver", methods=["POST"])
+def redeliver_webhook(delivery_id: str):
+    """Manually retries an outbound webhook delivery."""
+    body = request.get_json(silent=True) or {}
+    simulate_success = body.get("simulate_success", True)
+    with get_db() as db:
+        try:
+            d = DeveloperPlatformService.redeliver_webhook(
+                session=db,
+                delivery_id=uuid.UUID(delivery_id),
+                simulate_success=simulate_success,
+            )
+            db.commit()
+            return jsonify({"message": "Webhook redelivered successfully", "delivery": d.to_dict()}), 200
+        except Exception as e:
+            return jsonify({"error": str(e)}), 400
+
+
+@developer_bp.route("/webhooks/test-dispatch", methods=["POST"])
+def test_dispatch_webhook():
+    """Test fires an outbound event to subscribers with HMAC-SHA256 signature."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    body = request.get_json(force=True) or {}
+    event_type = body.get("event_type", "order.created")
+    payload = body.get("payload", {
+        "event_id": f"evt_test_{uuid.uuid4().hex[:8]}",
+        "order_number": 9999,
+        "total": 450.0,
+        "channel": "DIRECT_WEB",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    })
+    simulate_success = body.get("simulate_success", True)
+
+    with get_db() as db:
+        deliveries = DeveloperPlatformService.dispatch_event(
+            session=db,
+            tenant_id=tenant_id,
+            event_type=event_type,
+            payload=payload,
+            simulate_success=simulate_success,
+        )
+        db.commit()
+        return jsonify({
+            "status": "dispatched",
+            "event_type": event_type,
+            "dispatched_count": len(deliveries),
+            "deliveries": [d.to_dict() for d in deliveries],
+        }), 200
 
 
 @developer_bp.route("/devices/pairing-code", methods=["POST"])

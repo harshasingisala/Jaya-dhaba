@@ -1524,6 +1524,21 @@ const api = {
   getAiUpsellRules: async () => request('/api/v1/ai/upsell-rules'),
   stageVoiceOrder: async (speechText) => request('/api/v1/ai/voice-pos/stage', { method: 'POST', body: JSON.stringify({ speech_text: speechText }) }),
 
+  // Developer Platform & Integrations Hub (Phase 4.9)
+  getApiKeys: async () => request('/api/v1/developer/api-keys'),
+  createApiKey: async (data) => request('/api/v1/developer/api-keys', { method: 'POST', body: JSON.stringify(data) }),
+  revokeApiKey: async (id) => request(`/api/v1/developer/api-keys/${id}`, { method: 'DELETE' }),
+  getWebhooks: async () => request('/api/v1/developer/webhooks'),
+  createWebhook: async (data) => request('/api/v1/developer/webhooks', { method: 'POST', body: JSON.stringify(data) }),
+  deleteWebhook: async (id) => request(`/api/v1/developer/webhooks/${id}`, { method: 'DELETE' }),
+  getWebhookDeliveries: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/developer/webhooks/deliveries${qs ? `?${qs}` : ''}`);
+  },
+  redeliverWebhook: async (id, data = {}) => request(`/api/v1/developer/webhooks/deliveries/${id}/redeliver`, { method: 'POST', body: JSON.stringify(data) }),
+  testDispatchWebhook: async (data) => request('/api/v1/developer/webhooks/test-dispatch', { method: 'POST', body: JSON.stringify(data) }),
+  getAggregatorChannels: async () => request('/api/v1/omnichannel/channels'),
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();
