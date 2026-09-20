@@ -30,7 +30,8 @@ import {
   Monitor,
   ShieldAlert,
   Sparkles,
-  Webhook
+  Webhook,
+  CreditCard
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api';
@@ -120,6 +121,7 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }) {
     { icon: <Building2 size={18} />, label: 'Org & Branding', path: '/admin/organization', level: 'outlet' },
     { icon: <Sparkles size={18} />, label: 'JayaAI Copilot', path: '/admin/copilot', level: 'outlet' },
     { icon: <Webhook size={18} />, label: 'Integrations & Hub', path: '/admin/integrations', level: 'outlet' },
+    { icon: <CreditCard size={18} />, label: 'Subscription & Quotas', path: '/admin/subscription', level: 'outlet' },
     { icon: <PieChart size={18} />, label: 'Intelligence', path: '/admin/analytics', level: 'outlet' },
     { icon: <Settings size={18} />, label: 'Operations', path: '/admin/settings', level: 'outlet' },
   ];

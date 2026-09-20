@@ -1539,6 +1539,15 @@ const api = {
   testDispatchWebhook: async (data) => request('/api/v1/developer/webhooks/test-dispatch', { method: 'POST', body: JSON.stringify(data) }),
   getAggregatorChannels: async () => request('/api/v1/omnichannel/channels'),
 
+  // SaaS Subscription & Quota Governance (Phase 4.12)
+  getSaasPlans: async () => request('/api/v1/saas/plans'),
+  getTenantSubscription: async () => request('/api/v1/saas/subscription'),
+  updateTenantSubscription: async (tierCode, billingCycle = 'monthly') => request('/api/v1/saas/subscription', { method: 'POST', body: JSON.stringify({ tier_code: tierCode, billing_cycle: billingCycle }) }),
+  getSubscriptionUsage: async () => request('/api/v1/saas/subscription/usage'),
+  cancelTenantSubscription: async () => request('/api/v1/saas/subscription/cancel', { method: 'POST' }),
+  getFeatureFlags: async () => request('/api/v1/saas/feature-flags'),
+  setFeatureFlag: async (flagKey, isEnabled) => request('/api/v1/saas/feature-flags', { method: 'POST', body: JSON.stringify({ flag_key: flagKey, is_enabled: isEnabled }) }),
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();
