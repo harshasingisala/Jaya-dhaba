@@ -24,7 +24,8 @@ import {
   UserCheck,
   Building2,
   Building,
-  Store
+  Store,
+  Briefcase
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api';
@@ -107,6 +108,7 @@ export default function AdminSidebar({ mobileOpen, setMobileOpen }) {
     { icon: <Truck size={18} />, label: 'Procurement', path: '/admin/procurement', level: 'outlet' },
     { icon: <ClipboardCheck size={18} />, label: 'Stock Audits', path: '/admin/stock-counts', level: 'outlet' },
     { icon: <Users size={18} />, label: 'Reservations', path: '/admin/reservations', level: 'outlet' },
+    { icon: <Briefcase size={18} />, label: 'Workforce & Tasks', path: '/admin/workforce', level: 'outlet' },
     { icon: <PieChart size={18} />, label: 'Intelligence', path: '/admin/analytics', level: 'outlet' },
     { icon: <Settings size={18} />, label: 'Operations', path: '/admin/settings', level: 'outlet' },
   ];

@@ -117,7 +117,7 @@ def generate_kots_for_order(
             order_id=order.id,
             station_id=station.id,
             table_id=order.table_id,
-            waiter_id=waiter_id or order.user_id,
+            waiter_id=waiter_id or getattr(order, 'waiter_id', None) or order.user_id,
             waiter_name=effective_waiter_name,
             kot_type=kot_type,
             status="PENDING",

@@ -200,6 +200,12 @@ export async function request(path, options = {}) {
     currentEpoch = ctx.epoch;
   }
 
+  // Inject staff attribution token (set by StaffContext via PIN auth)
+  const staffToken = window.__JAYA_STAFF_TOKEN__;
+  if (staffToken && !headers['X-Staff-Token']) {
+    headers['X-Staff-Token'] = staffToken;
+  }
+
   const token = getAuthToken();
   if (token && isTokenExpired(token)) {
     handleExpiredSession();
@@ -1037,6 +1043,15 @@ const api = {
     });
   },
 
+  // ---------- Staff PIN Authentication ----------
+  authenticateStaffPin: async (employeeCode, pin) => {
+    return request('/api/pos/auth/pin', {
+      method: 'POST',
+      body: JSON.stringify({ employee_code: employeeCode, pin }),
+      rawResponse: true,
+    });
+  },
+
   getPosMenu: async () => {
     return request('/api/pos/menu');
   },
@@ -1438,6 +1453,28 @@ const api = {
   approveTransfer: async (id) => request(`/api/v1/central-kitchen/transfers/${id}/approve`, { method: 'POST' }),
   dispatchTransfer: async (id) => request(`/api/v1/central-kitchen/transfers/${id}/dispatch`, { method: 'POST' }),
   receiveTransfer: async (id, data) => request(`/api/v1/central-kitchen/transfers/${id}/receive`, { method: 'POST', body: JSON.stringify(data) }),
+
+  // Workforce Operations (Phase 4.5C & 4.5D)
+  getWorkforceEmployees: async () => request('/api/v1/workforce/employees'),
+  registerWorkforceEmployee: async (data) => request('/api/v1/workforce/employees', { method: 'POST', body: JSON.stringify(data) }),
+  getWorkforceTasks: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/workforce/tasks${qs ? `?${qs}` : ''}`);
+  },
+  createWorkforceTask: async (data) => request('/api/v1/workforce/tasks', { method: 'POST', body: JSON.stringify(data) }),
+  updateWorkforceTask: async (id, data) => request(`/api/v1/workforce/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  getWorkforceChecklists: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/workforce/checklists${qs ? `?${qs}` : ''}`);
+  },
+  createWorkforceChecklist: async (data) => request('/api/v1/workforce/checklists', { method: 'POST', body: JSON.stringify(data) }),
+  submitChecklistRun: async (data) => request('/api/v1/workforce/checklists/run', { method: 'POST', body: JSON.stringify(data) }),
+  verifyChecklistRun: async (id, data) => request(`/api/v1/workforce/checklists/run/${id}/verify`, { method: 'POST', body: JSON.stringify(data) }),
+  getChecklistRuns: async () => request('/api/v1/workforce/checklists/runs'),
+  getShiftHandovers: async () => request('/api/v1/workforce/handover'),
+  createShiftHandover: async (data) => request('/api/v1/workforce/handover', { method: 'POST', body: JSON.stringify(data) }),
+  verifyShiftHandover: async (id, data) => request(`/api/v1/workforce/handover/${id}/verify`, { method: 'POST', body: JSON.stringify(data) }),
+  getWorkforceAnalytics: async () => request('/api/v1/workforce/analytics'),
 
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');

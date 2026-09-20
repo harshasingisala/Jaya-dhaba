@@ -26,6 +26,7 @@ ROUTE_LIMITS: dict[tuple[str, str], tuple[int, int]] = {
     ("GET", "/api/admin/revenue"): (120, 60),
     ("GET", "/api/health"): (300, 60),
     ("POST", "/api/auth/login"): (5, 60),
+    ("POST", "/api/pos/auth/pin"): (5, 60),
     ("POST", "/api/auth/register"): (10, 60 * 60),
     ("POST", "/api/auth/forgot-password"): (3, 60 * 60),
     ("POST", "/api/contact"): (10, 300),

@@ -89,6 +89,9 @@ ROLE_RANK = {
     "guest": 0,
     "customer": 1,
     "staff": 2,
+    "waiter": 2,
+    "cashier": 2,
+    "kitchen": 2,
     "manager": 3,
     "owner": 4,
     "admin": 4
@@ -200,6 +203,24 @@ def optional_user():
         "permitted_outlet_ids": permitted_outlet_ids,
         "permissions": permissions,
     }
+
+    g.current_staff = None
+    staff_token = request.headers.get("X-Staff-Token")
+    if staff_token:
+        try:
+            import jwt
+            decoded = jwt.decode(staff_token, current_app.config["JWT_SECRET_KEY"], algorithms=["HS256"])
+            g.current_staff = {
+                "id": decoded.get("sub"), # User ID
+                "employee_profile_id": decoded.get("employee_profile_id"),
+                "name": decoded.get("name"),
+                "role": decoded.get("role"),
+                "permissions": decoded.get("permissions", []),
+            }
+        except Exception as e:
+            import logging
+            logging.error(f"Failed to decode staff token: {e}")
+
     return g.current_user
 
 def resolve_user_authorization(user, active_outlet_id=None):
@@ -217,7 +238,7 @@ def resolve_user_authorization(user, active_outlet_id=None):
             
             if active_outlet_id and str(access.outlet_id) == str(active_outlet_id):
                 if hasattr(access, "role") and access.role:
-                    effective_role = access.role.name
+                    effective_role = access.role.name.lower()
                     permissions = [p.permission.code for p in access.role.permissions if p.permission]
                     
     return effective_role, list(set(permissions)), list(set(permitted_outlet_ids))

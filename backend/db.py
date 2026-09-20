@@ -273,6 +273,12 @@ def _ensure_saas_foundation_schema():
             except Exception:
                 pass
 
+        if not is_postgres:
+            try:
+                conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS idx_order_number_counter_tenant_outlet_name ON order_number_counter (tenant_id, outlet_id, name)"))
+            except Exception:
+                pass
+
 
 def _ensure_modifiers_and_pricing_schema():
     with engine.begin() as conn:
@@ -378,7 +384,7 @@ def _ensure_order_number_counter():
                     """
                     INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
                     VALUES ('orders', :next_value, :tenant_id, :outlet_id)
-                    ON CONFLICT (name) DO UPDATE
+                    ON CONFLICT (tenant_id, outlet_id, name) DO UPDATE
                     SET next_value = GREATEST(order_number_counter.next_value, EXCLUDED.next_value),
                         tenant_id = COALESCE(order_number_counter.tenant_id, EXCLUDED.tenant_id),
                         outlet_id = COALESCE(order_number_counter.outlet_id, EXCLUDED.outlet_id)
@@ -391,7 +397,7 @@ def _ensure_order_number_counter():
                     """
                     INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
                     VALUES ('kots', :next_value, :tenant_id, :outlet_id)
-                    ON CONFLICT (name) DO UPDATE
+                    ON CONFLICT (tenant_id, outlet_id, name) DO UPDATE
                     SET next_value = GREATEST(order_number_counter.next_value, EXCLUDED.next_value),
                         tenant_id = COALESCE(order_number_counter.tenant_id, EXCLUDED.tenant_id),
                         outlet_id = COALESCE(order_number_counter.outlet_id, EXCLUDED.outlet_id)
@@ -405,7 +411,7 @@ def _ensure_order_number_counter():
                     """
                     INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
                     VALUES ('orders', :next_value, :tenant_id, :outlet_id)
-                    ON CONFLICT(name) DO UPDATE
+                    ON CONFLICT (tenant_id, outlet_id, name) DO UPDATE
                     SET next_value = MAX(order_number_counter.next_value, excluded.next_value),
                         tenant_id = COALESCE(order_number_counter.tenant_id, excluded.tenant_id),
                         outlet_id = COALESCE(order_number_counter.outlet_id, excluded.outlet_id)
@@ -418,7 +424,7 @@ def _ensure_order_number_counter():
                     """
                     INSERT INTO order_number_counter (name, next_value, tenant_id, outlet_id)
                     VALUES ('kots', :next_value, :tenant_id, :outlet_id)
-                    ON CONFLICT(name) DO UPDATE
+                    ON CONFLICT (tenant_id, outlet_id, name) DO UPDATE
                     SET next_value = MAX(order_number_counter.next_value, excluded.next_value),
                         tenant_id = COALESCE(order_number_counter.tenant_id, excluded.tenant_id),
                         outlet_id = COALESCE(order_number_counter.outlet_id, excluded.outlet_id)

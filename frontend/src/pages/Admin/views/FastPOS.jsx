@@ -43,10 +43,12 @@ import {
 } from 'lucide-react';
 import api from '../../../api';
 import { useToast } from '../../../components/Toast';
+import { useStaff } from '../../../context/StaffContext';
 import { playNewOrderSound, playTapSound, playFireKotSound, playSettleSound } from '../../../utils/adminAudio';
 import SplitBillModal from './SplitBillModal';
 import MultiTenderPaymentSheet from './MultiTenderPaymentSheet';
 import RefundModal from './RefundModal';
+import PinEntryPad from './PinEntryPad';
 
 // Order Channels
 const CHANNELS = [
@@ -69,6 +71,8 @@ export default function FastPOS() {
   const [searchParams] = useSearchParams();
   const paramTableId = searchParams.get('table_id');
   const { show: toast } = useToast();
+  const { activeStaff, clearStaffSession } = useStaff();
+  const [pinPadOpen, setPinPadOpen] = useState(false);
 
   // Master Data
   const [categories, setCategories] = useState([]);
@@ -1035,6 +1039,49 @@ export default function FastPOS() {
             <History size={14} />
             <span>Recent Bills</span>
           </button>
+
+          {/* Staff Identity & Quick Switch */}
+          <div className="flex items-center gap-2">
+            {activeStaff ? (
+              <div className="flex items-center gap-2 bg-heritage-espresso/5 border border-heritage-espresso/15 px-3 py-1.5 rounded-xl text-xs">
+                <div className="w-6 h-6 rounded-full bg-heritage-terracotta text-white flex items-center justify-center font-bold text-[10px] shadow-sm">
+                  {activeStaff.name ? activeStaff.name.charAt(0).toUpperCase() : 'S'}
+                </div>
+                <div className="flex flex-col text-left">
+                  <span className="font-bold text-heritage-espresso leading-tight text-[11px]">{activeStaff.name}</span>
+                  <span className="text-[8px] font-black uppercase tracking-wider text-heritage-espresso/50">
+                    {activeStaff.role_title || 'Staff'} • {activeStaff.employee_code}
+                  </span>
+                </div>
+                <button
+                  onClick={() => setPinPadOpen(true)}
+                  className="ml-1.5 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider bg-white border border-heritage-espresso/15 rounded-md hover:bg-heritage-stone/30 text-heritage-espresso transition-colors shadow-2xs"
+                  title="Switch Active Staff (PIN)"
+                >
+                  Switch
+                </button>
+                <button
+                  onClick={() => {
+                    clearStaffSession();
+                    toast('Staff signed out', 'info');
+                  }}
+                  className="p-1 text-heritage-espresso/40 hover:text-red-600 rounded-md transition-colors"
+                  title="Sign Out Staff"
+                >
+                  <LogOut size={12} />
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setPinPadOpen(true)}
+                className="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/30 text-amber-900 hover:bg-amber-500/20 px-3 py-1.5 rounded-xl text-xs font-bold transition-all shadow-2xs"
+                title="Sign in with Staff PIN"
+              >
+                <KeyRound size={13} className="text-amber-700" />
+                <span className="text-[10px] font-black uppercase tracking-wider">Staff PIN</span>
+              </button>
+            )}
+          </div>
 
           <div className="flex items-center gap-2 text-xs font-serif italic text-heritage-espresso bg-white px-3.5 py-1.5 rounded-xl border border-heritage-espresso/10 shadow-sm">
             <Clock size={14} className="text-heritage-gold" />
@@ -2480,6 +2527,16 @@ export default function FastPOS() {
           loadInitialData();
         }}
       />
+
+      {pinPadOpen && (
+        <PinEntryPad
+          onAuthenticated={(staff) => {
+            setPinPadOpen(false);
+            toast(`Authenticated as ${staff.name} (${staff.role_title || 'Staff'})`, 'success');
+          }}
+          onCancel={() => setPinPadOpen(false)}
+        />
+      )}
 
     </div>
   );

@@ -6,6 +6,7 @@ import PageMeta from '../components/SEO/PageMeta';
 import { useAdminRealtime } from '../hooks/useAdminRealtime';
 import { ToastContainer, useToast } from '../components/Toast';
 import { getAdminAudioCtx, installAdminAudioUnlock, playNewOrderSound, playWaiterCallSound } from '../utils/adminAudio';
+import { StaffProvider } from '../context/StaffContext';
 
 // Sub-views (Lazy Loaded for performance)
 const DashboardHome = React.lazy(() => import('./Admin/views/DashboardHome'));
@@ -38,6 +39,8 @@ const PurchaseOrderManager = React.lazy(() => import('./Admin/views/PurchaseOrde
 const GoodsReceiptManager = React.lazy(() => import('./Admin/views/GoodsReceiptManager'));
 const InterOutletTransfers = React.lazy(() => import('./Admin/views/InterOutletTransfers'));
 const CentralKitchenManager = React.lazy(() => import('./Admin/views/CentralKitchenManager'));
+// Phase 4.5 Workforce Suite
+const WorkforceCommandCenter = React.lazy(() => import('./Admin/views/WorkforceCommandCenter'));
 
 export { getAdminAudioCtx, playNewOrderSound, playWaiterCallSound };
 
@@ -45,7 +48,7 @@ export { getAdminAudioCtx, playNewOrderSound, playWaiterCallSound };
  * JAYA DHABA ADMIN SUITE - v5.0
  * Features: Responsive Sidebar, Global Utility Header, and Saffron Theme
  */
-export default function Admin() {
+function AdminInner() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const { toasts, show: toast } = useToast();
@@ -165,6 +168,9 @@ export default function Admin() {
               <Route path="/procurement/goods-receipts" element={<GoodsReceiptManager />} />
               <Route path="/procurement/transfers" element={<InterOutletTransfers />} />
               <Route path="/procurement/central-kitchen" element={<CentralKitchenManager />} />
+              {/* Phase 4.5 Workforce Route */}
+              <Route path="/workforce" element={<WorkforceCommandCenter />} />
+              <Route path="/workforce/*" element={<WorkforceCommandCenter />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>
@@ -177,5 +183,13 @@ export default function Admin() {
       </div>
 
     </div>
+  );
+}
+
+export default function Admin() {
+  return (
+    <StaffProvider>
+      <AdminInner />
+    </StaffProvider>
   );
 }

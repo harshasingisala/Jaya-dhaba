@@ -20,6 +20,10 @@ from models import (
     TipsDistributionLedger,
     PayrollRun,
     PayrollEmployeeItem,
+    TaskItem,
+    Checklist,
+    ChecklistRun,
+    ShiftHandover,
 )
 
 logger = logging.getLogger(__name__)
@@ -258,3 +262,328 @@ class WorkforcePayrollService:
 
         session.flush()
         return payroll_run
+
+    # ==================== Phase 4.5C: Tasks & Assignments ====================
+
+    @staticmethod
+    def create_task(
+        session: Session,
+        tenant_id: uuid.UUID,
+        outlet_id: uuid.UUID,
+        title: str,
+        description: Optional[str] = None,
+        category: str = "general",
+        priority: str = "medium",
+        assigned_to_id: Optional[uuid.UUID] = None,
+        assigned_by_id: Optional[uuid.UUID] = None,
+        due_at: Optional[datetime] = None,
+    ) -> TaskItem:
+        """Creates and optionally assigns a staff operational task."""
+        task = TaskItem(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            outlet_id=outlet_id,
+            title=title,
+            description=description,
+            category=category,
+            priority=priority,
+            status="pending",
+            assigned_to_id=assigned_to_id,
+            assigned_by_id=assigned_by_id,
+            due_at=due_at,
+        )
+        session.add(task)
+        session.flush()
+        return task
+
+    @staticmethod
+    def update_task_status(
+        session: Session,
+        task_id: uuid.UUID,
+        status: str,
+        completed_by_id: Optional[uuid.UUID] = None,
+        notes: Optional[str] = None,
+    ) -> Optional[TaskItem]:
+        """Updates task state (pending -> in_progress -> completed/cancelled)."""
+        task = session.get(TaskItem, task_id)
+        if not task:
+            return None
+        task.status = status
+        if status == "completed":
+            task.completed_at = datetime.now(timezone.utc)
+            if completed_by_id:
+                task.completed_by_id = completed_by_id
+        if notes:
+            task.notes = notes
+        session.flush()
+        return task
+
+    @staticmethod
+    def list_tasks(
+        session: Session,
+        outlet_id: uuid.UUID,
+        status: Optional[str] = None,
+        assigned_to_id: Optional[uuid.UUID] = None,
+    ) -> List[TaskItem]:
+        """Lists tasks for an outlet with optional status/assignee filtering."""
+        query = select(TaskItem).where(TaskItem.outlet_id == outlet_id)
+        if status:
+            query = query.where(TaskItem.status == status)
+        if assigned_to_id:
+            query = query.where(TaskItem.assigned_to_id == assigned_to_id)
+        query = query.order_by(TaskItem.created_at.desc())
+        return list(session.execute(query).scalars().all())
+
+    # ==================== Phase 4.5C: Checklists ====================
+
+    @staticmethod
+    def create_checklist(
+        session: Session,
+        tenant_id: uuid.UUID,
+        outlet_id: uuid.UUID,
+        title: str,
+        checklist_type: str = "opening",
+        department: str = "all",
+        items: Optional[List[Dict[str, Any]]] = None,
+    ) -> Checklist:
+        """Creates a standardized operational checklist template."""
+        checklist = Checklist(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            outlet_id=outlet_id,
+            title=title,
+            checklist_type=checklist_type,
+            department=department,
+            items=items or [],
+            is_active=True,
+        )
+        session.add(checklist)
+        session.flush()
+        return checklist
+
+    @staticmethod
+    def list_checklists(
+        session: Session,
+        outlet_id: uuid.UUID,
+        checklist_type: Optional[str] = None,
+    ) -> List[Checklist]:
+        """Lists active checklists for an outlet."""
+        query = select(Checklist).where(
+            and_(Checklist.outlet_id == outlet_id, Checklist.is_active.is_(True))
+        )
+        if checklist_type:
+            query = query.where(Checklist.checklist_type == checklist_type)
+        return list(session.execute(query).scalars().all())
+
+    @staticmethod
+    def submit_checklist_run(
+        session: Session,
+        tenant_id: uuid.UUID,
+        outlet_id: uuid.UUID,
+        checklist_id: uuid.UUID,
+        completed_by_id: uuid.UUID,
+        responses: Dict[str, Any],
+        shift_id: Optional[uuid.UUID] = None,
+    ) -> ChecklistRun:
+        """Submits completed responses for a checklist execution."""
+        run = ChecklistRun(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            outlet_id=outlet_id,
+            checklist_id=checklist_id,
+            shift_id=shift_id,
+            completed_by_id=completed_by_id,
+            status="completed",
+            responses=responses,
+        )
+        session.add(run)
+        session.flush()
+        return run
+
+    @staticmethod
+    def verify_checklist_run(
+        session: Session,
+        run_id: uuid.UUID,
+        verified_by_id: uuid.UUID,
+        status: str = "verified",
+        manager_notes: Optional[str] = None,
+    ) -> Optional[ChecklistRun]:
+        """Manager verification for a checklist execution."""
+        run = session.get(ChecklistRun, run_id)
+        if not run:
+            return None
+        run.verified_by_id = verified_by_id
+        run.status = status
+        run.manager_notes = manager_notes
+        run.verified_at = datetime.now(timezone.utc)
+        session.flush()
+        return run
+
+    @staticmethod
+    def list_checklist_runs(
+        session: Session,
+        outlet_id: uuid.UUID,
+    ) -> List[ChecklistRun]:
+        """Lists checklist runs for an outlet."""
+        query = select(ChecklistRun).where(ChecklistRun.outlet_id == outlet_id).order_by(ChecklistRun.created_at.desc())
+        return list(session.execute(query).scalars().all())
+
+    # ==================== Phase 4.5C: Shift Handover ====================
+
+    @staticmethod
+    def create_shift_handover(
+        session: Session,
+        tenant_id: uuid.UUID,
+        outlet_id: uuid.UUID,
+        from_staff_id: uuid.UUID,
+        to_staff_id: uuid.UUID,
+        cash_float_transferred: Decimal = Decimal("0.00"),
+        cash_verified: bool = False,
+        handover_notes: str = "",
+        pending_orders_count: int = 0,
+        checklist_run_id: Optional[uuid.UUID] = None,
+        shift_id: Optional[uuid.UUID] = None,
+    ) -> ShiftHandover:
+        """Records a shift handover between outgoing and incoming staff."""
+        handover = ShiftHandover(
+            id=uuid.uuid4(),
+            tenant_id=tenant_id,
+            outlet_id=outlet_id,
+            shift_id=shift_id,
+            from_staff_id=from_staff_id,
+            to_staff_id=to_staff_id,
+            cash_float_transferred=cash_float_transferred,
+            cash_verified=cash_verified,
+            handover_notes=handover_notes,
+            pending_orders_count=pending_orders_count,
+            checklist_run_id=checklist_run_id,
+            manager_verified=False,
+            status="pending",
+        )
+        session.add(handover)
+        session.flush()
+        return handover
+
+    @staticmethod
+    def verify_shift_handover(
+        session: Session,
+        handover_id: uuid.UUID,
+        manager_id: uuid.UUID,
+        status: str = "verified",
+        manager_notes: str = "",
+    ) -> Optional[ShiftHandover]:
+        """Manager verification of a shift handover."""
+        handover = session.get(ShiftHandover, handover_id)
+        if not handover:
+            return None
+        handover.manager_id = manager_id
+        handover.manager_verified = (status == "verified")
+        handover.manager_notes = manager_notes
+        handover.status = status
+        handover.verified_at = datetime.now(timezone.utc)
+        session.flush()
+        return handover
+
+    @staticmethod
+    def list_shift_handovers(
+        session: Session,
+        outlet_id: uuid.UUID,
+    ) -> List[ShiftHandover]:
+        """Lists shift handover logs for an outlet."""
+        query = select(ShiftHandover).where(ShiftHandover.outlet_id == outlet_id).order_by(ShiftHandover.created_at.desc())
+        return list(session.execute(query).scalars().all())
+
+    # ==================== Phase 4.5D: Workforce Analytics ====================
+
+    @staticmethod
+    def get_workforce_analytics(
+        session: Session,
+        outlet_id: uuid.UUID,
+    ) -> Dict[str, Any]:
+        """Aggregates workforce KPIs, attendance, task completion, and roster adherence."""
+        employees = list(session.execute(
+            select(EmployeeProfile).where(EmployeeProfile.outlet_id == outlet_id)
+        ).scalars().all())
+
+        attendances = list(session.execute(
+            select(AttendanceRecord).where(AttendanceRecord.outlet_id == outlet_id)
+        ).scalars().all())
+
+        rosters = list(session.execute(
+            select(ShiftRoster).where(ShiftRoster.outlet_id == outlet_id)
+        ).scalars().all())
+
+        tasks = list(session.execute(
+            select(TaskItem).where(TaskItem.outlet_id == outlet_id)
+        ).scalars().all())
+
+        checklist_runs = list(session.execute(
+            select(ChecklistRun).where(ChecklistRun.outlet_id == outlet_id)
+        ).scalars().all())
+
+        handovers = list(session.execute(
+            select(ShiftHandover).where(ShiftHandover.outlet_id == outlet_id)
+        ).scalars().all())
+
+        # Metric calculations
+        total_employees = len(employees)
+        active_employees = len([e for e in employees if e.status == "active"])
+        clocked_in_count = len([a for a in attendances if a.clock_out_at is None])
+        total_hours = sum(float(a.total_hours) for a in attendances)
+
+        # Task completion
+        total_tasks = len(tasks)
+        completed_tasks = len([t for t in tasks if t.status == "completed"])
+        pending_tasks = len([t for t in tasks if t.status in ("pending", "in_progress")])
+        task_completion_rate = round((completed_tasks / total_tasks * 100), 1) if total_tasks > 0 else 100.0
+
+        # Roster adherence (scheduled shifts that had attendance)
+        roster_count = len(rosters)
+        completed_rosters = len([r for r in rosters if r.status == "completed"])
+        roster_adherence_rate = round((completed_rosters / roster_count * 100), 1) if roster_count > 0 else 100.0
+
+        # Checklist verification
+        total_checklists_completed = len(checklist_runs)
+        verified_checklists = len([c for c in checklist_runs if c.status == "verified"])
+
+        # Handover stats
+        pending_handovers = len([h for h in handovers if h.status == "pending"])
+
+        # Staff activity summary
+        staff_summary = []
+        for emp in employees:
+            emp_attendances = [a for a in attendances if a.employee_id == emp.id]
+            emp_tasks = [t for t in tasks if t.assigned_to_id == emp.id or t.completed_by_id == emp.id]
+            emp_completed_tasks = len([t for t in emp_tasks if t.status == "completed"])
+            emp_hours = sum(float(a.total_hours) for a in emp_attendances)
+            is_clocked_in = any(a.clock_out_at is None for a in emp_attendances)
+
+            staff_summary.append({
+                "employee_id": str(emp.id),
+                "employee_code": emp.employee_code,
+                "full_name": emp.full_name,
+                "role_title": emp.role_title,
+                "department": emp.department,
+                "status": emp.status,
+                "is_clocked_in": is_clocked_in,
+                "total_hours": round(emp_hours, 2),
+                "tasks_assigned": len(emp_tasks),
+                "tasks_completed": emp_completed_tasks,
+            })
+
+        return {
+            "total_employees": total_employees,
+            "active_employees": active_employees,
+            "clocked_in_count": clocked_in_count,
+            "total_hours_worked": round(total_hours, 2),
+            "task_completion_rate": task_completion_rate,
+            "total_tasks": total_tasks,
+            "completed_tasks": completed_tasks,
+            "pending_tasks": pending_tasks,
+            "roster_adherence_rate": roster_adherence_rate,
+            "total_checklist_runs": total_checklists_completed,
+            "verified_checklist_runs": verified_checklists,
+            "pending_handovers": pending_handovers,
+            "staff_summary": staff_summary,
+        }
+

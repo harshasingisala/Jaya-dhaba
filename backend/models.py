@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     Uuid,
     UniqueConstraint,
+    PrimaryKeyConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, synonym
 
@@ -275,7 +276,7 @@ class User(Base, OutletScopedMixin):
     deleted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
 
     sessions = relationship("Session", back_populates="user", cascade="all, delete-orphan")
-    orders = relationship("Order", back_populates="user")
+    orders = relationship("Order", back_populates="user", foreign_keys="[Order.user_id]")
     outlet_access = relationship("UserOutletAccess", back_populates="user", cascade="all, delete-orphan")
 
     def to_dict(self):
@@ -694,6 +695,8 @@ class Order(Base, OutletScopedMixin):
     paid_cash: Mapped[int] = mapped_column(Integer, default=0)
     paid_online: Mapped[int] = mapped_column(Integer, default=0)
     change_returned: Mapped[int] = mapped_column(Integer, default=0)
+    waiter_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    cashier_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     waiter_name: Mapped[str] = mapped_column(String(100), default="")
     cashier_name: Mapped[str] = mapped_column(String(100), default="")
     shift_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shifts.id"), nullable=True)
@@ -708,7 +711,7 @@ class Order(Base, OutletScopedMixin):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
-    user: Mapped["User"] = relationship(back_populates="orders")
+    user: Mapped["User"] = relationship(back_populates="orders", foreign_keys=[user_id])
     table = relationship("RestaurantTable", foreign_keys=[table_id])
     items: Mapped[List["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")
     payment = relationship("Payment", back_populates="order")
@@ -803,8 +806,9 @@ class Order(Base, OutletScopedMixin):
 
 class OrderNumberCounter(Base, OutletScopedMixin):
     __tablename__ = "order_number_counter"
+    __table_args__ = (PrimaryKeyConstraint("tenant_id", "outlet_id", "name"),)
 
-    name: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str] = mapped_column(String(40))
     next_value: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
@@ -3564,6 +3568,162 @@ class PayrollEmployeeItem(Base):
             "deductions": float(self.deductions),
             "net_pay": float(self.net_pay),
             "payment_status": self.payment_status,
+        }
+
+
+class TaskItem(Base, OutletScopedMixin):
+    """Staff operational task assignment and completion tracking."""
+    __tablename__ = "task_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    category: Mapped[str] = mapped_column(String(50), default="general")  # kitchen, floor, bar, inventory, cleaning, general
+    priority: Mapped[str] = mapped_column(String(20), default="medium")  # low, medium, high, urgent
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending, in_progress, completed, cancelled
+    assigned_to_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("employee_profiles.id", ondelete="SET NULL"), nullable=True, index=True)
+    assigned_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    due_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("employee_profiles.id", ondelete="SET NULL"), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    assigned_to = relationship("EmployeeProfile", foreign_keys=[assigned_to_id])
+    completed_by = relationship("EmployeeProfile", foreign_keys=[completed_by_id])
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "outlet_id": str(self.outlet_id),
+            "title": self.title,
+            "description": self.description,
+            "category": self.category,
+            "priority": self.priority,
+            "status": self.status,
+            "assigned_to_id": str(self.assigned_to_id) if self.assigned_to_id else None,
+            "assigned_to_name": self.assigned_to.full_name if self.assigned_to else None,
+            "assigned_by_id": str(self.assigned_by_id) if self.assigned_by_id else None,
+            "due_at": self.due_at.isoformat() if self.due_at else None,
+            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "completed_by_id": str(self.completed_by_id) if self.completed_by_id else None,
+            "completed_by_name": self.completed_by.full_name if self.completed_by else None,
+            "notes": self.notes,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class Checklist(Base, OutletScopedMixin):
+    """Operational checklists for shift opening, closing, hygiene, and handover."""
+    __tablename__ = "checklists"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    checklist_type: Mapped[str] = mapped_column(String(50), default="opening")  # opening, closing, hygiene, inventory, shift_handover
+    department: Mapped[str] = mapped_column(String(50), default="all")  # kitchen, floor, bar, billing, all
+    items: Mapped[list] = mapped_column(JSON, default=list)  # list of {"id": str, "title": str, "required": bool}
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "outlet_id": str(self.outlet_id),
+            "title": self.title,
+            "checklist_type": self.checklist_type,
+            "department": self.department,
+            "items": self.items or [],
+            "is_active": self.is_active,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class ChecklistRun(Base, OutletScopedMixin):
+    """Execution record of an operational checklist during a shift."""
+    __tablename__ = "checklist_runs"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    checklist_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("checklists.id", ondelete="CASCADE"), nullable=False, index=True)
+    shift_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, nullable=True)
+    completed_by_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("employee_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    verified_by_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="completed")  # in_progress, completed, verified, rejected
+    responses: Mapped[dict] = mapped_column(JSON, default=dict)  # {"item_id": {"completed": bool, "note": str}}
+    manager_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    checklist = relationship("Checklist")
+    completed_by = relationship("EmployeeProfile", foreign_keys=[completed_by_id])
+    verified_by = relationship("User", foreign_keys=[verified_by_id])
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "outlet_id": str(self.outlet_id),
+            "checklist_id": str(self.checklist_id),
+            "checklist_title": self.checklist.title if self.checklist else None,
+            "shift_id": str(self.shift_id) if self.shift_id else None,
+            "completed_by_id": str(self.completed_by_id),
+            "completed_by_name": self.completed_by.full_name if self.completed_by else None,
+            "verified_by_id": str(self.verified_by_id) if self.verified_by_id else None,
+            "verified_by_name": self.verified_by.email if self.verified_by else None,
+            "status": self.status,
+            "responses": self.responses or {},
+            "manager_notes": self.manager_notes,
+            "verified_at": self.verified_at.isoformat() if self.verified_at else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
+
+class ShiftHandover(Base, OutletScopedMixin):
+    """Formal shift handover record between outgoing and incoming staff."""
+    __tablename__ = "shift_handovers"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    shift_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, nullable=True)
+    from_staff_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("employee_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    to_staff_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("employee_profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    cash_float_transferred: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"))
+    cash_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    handover_notes: Mapped[str] = mapped_column(Text, default="")
+    pending_orders_count: Mapped[int] = mapped_column(Integer, default=0)
+    checklist_run_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("checklist_runs.id", ondelete="SET NULL"), nullable=True)
+    manager_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    manager_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    manager_notes: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending, verified, rejected
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    from_staff = relationship("EmployeeProfile", foreign_keys=[from_staff_id])
+    to_staff = relationship("EmployeeProfile", foreign_keys=[to_staff_id])
+    checklist_run = relationship("ChecklistRun", foreign_keys=[checklist_run_id])
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "outlet_id": str(self.outlet_id),
+            "shift_id": str(self.shift_id) if self.shift_id else None,
+            "from_staff_id": str(self.from_staff_id),
+            "from_staff_name": self.from_staff.full_name if self.from_staff else None,
+            "to_staff_id": str(self.to_staff_id),
+            "to_staff_name": self.to_staff.full_name if self.to_staff else None,
+            "cash_float_transferred": float(self.cash_float_transferred),
+            "cash_verified": self.cash_verified,
+            "handover_notes": self.handover_notes,
+            "pending_orders_count": self.pending_orders_count,
+            "checklist_run_id": str(self.checklist_run_id) if self.checklist_run_id else None,
+            "manager_verified": self.manager_verified,
+            "manager_id": str(self.manager_id) if self.manager_id else None,
+            "manager_notes": self.manager_notes,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "verified_at": self.verified_at.isoformat() if self.verified_at else None,
         }
 
 

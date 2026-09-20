@@ -2,13 +2,25 @@ import argon2
 import pyotp
 from werkzeug.security import check_password_hash
 
-ph = argon2.PasswordHasher(
-    time_cost=3,
-    memory_cost=65536,
-    parallelism=4,
-    hash_len=32,
-    salt_len=16
-)
+import os
+
+is_test = os.environ.get("FLASK_ENV") == "testing" or os.environ.get("APP_ENV") == "test"
+if is_test:
+    ph = argon2.PasswordHasher(
+        time_cost=1,
+        memory_cost=1024,
+        parallelism=1,
+        hash_len=16,
+        salt_len=8
+    )
+else:
+    ph = argon2.PasswordHasher(
+        time_cost=3,
+        memory_cost=65536,
+        parallelism=4,
+        hash_len=32,
+        salt_len=16
+    )
 
 
 def hash_password(password: str) -> str:

@@ -147,6 +147,105 @@ def get_current_shift():
         return jsonify({"success": True, "shift": shift_dict})
 
 
+from utils.crypto import verify_password
+
+@pos_bp.post("/auth/pin")
+def authenticate_pin():
+    data = request.get_json(silent=True) or {}
+    employee_code = str(data.get("employee_code") or "").strip()
+    pin = str(data.get("pin") or "").strip()
+
+    if not employee_code or not pin:
+        return jsonify({"success": False, "message": "Employee code and PIN are required"}), 400
+
+    from request_context import get_current_context
+    from models import EmployeeProfile
+    
+    ctx = get_current_context()
+    tenant_id = ctx.tenant_id
+    outlet_id = ctx.outlet_id
+    
+    if not tenant_id:
+        return jsonify({"success": False, "message": "Tenant context missing"}), 400
+
+    with db.get_db() as session:
+        employee = session.execute(
+            select(EmployeeProfile).filter_by(tenant_id=tenant_id, employee_code=employee_code)
+        ).scalar_one_or_none()
+
+        if not employee or not employee.pos_access_pin_hash or employee.status != "active":
+            audit(session, "pos.pin_auth_failed", "employee_profile", None, {"employee_code": employee_code, "reason": "invalid_employee"})
+            # Generic error to prevent existence probing
+            return jsonify({"success": False, "message": "Invalid PIN or inactive employee"}), 401
+
+        if not verify_password(pin, employee.pos_access_pin_hash):
+            audit(session, "pos.pin_auth_failed", "employee_profile", employee.id, {"employee_code": employee_code, "reason": "invalid_pin"})
+            return jsonify({"success": False, "message": "Invalid PIN or inactive employee"}), 401
+
+        if not employee.user_id:
+            audit(session, "pos.pin_auth_failed", "employee_profile", employee.id, {"employee_code": employee_code, "reason": "no_user_mapping"})
+            return jsonify({"success": False, "message": "Employee is not mapped to a system user"}), 401
+
+        from models import User, UserOutletAccess, Role, RolePermission
+        from sqlalchemy.orm import joinedload
+        
+        user = session.execute(
+            select(User)
+            .options(
+                joinedload(User.outlet_access).joinedload(UserOutletAccess.role).joinedload(Role.permissions).joinedload(RolePermission.permission)
+            )
+            .filter_by(id=employee.user_id)
+        ).unique().scalar_one_or_none()
+
+        if user and getattr(user, "role_id", None):
+            role = session.execute(
+                select(Role).options(
+                    joinedload(Role.permissions).joinedload(RolePermission.permission)
+                ).filter_by(id=user.role_id)
+            ).unique().scalar_one_or_none()
+            user.role_rel = role
+        elif user:
+            user.role_rel = None
+
+        from auth import resolve_user_authorization
+        
+        if not user or (hasattr(user, "status") and user.status != "active"):
+            audit(session, "pos.pin_auth_failed", "employee_profile", employee.id, {"employee_code": employee_code, "reason": "user_not_found_or_inactive"})
+            return jsonify({"success": False, "message": "User inactive"}), 401
+            
+        effective_role, permissions, permitted_outlet_ids = resolve_user_authorization(user, str(outlet_id) if outlet_id else None)
+        
+        if outlet_id and str(outlet_id) not in permitted_outlet_ids:
+            audit(session, "pos.pin_auth_failed", "employee_profile", employee.id, {"employee_code": employee_code, "reason": "outlet_forbidden"})
+            return jsonify({"success": False, "message": "Employee is not authorized for this outlet"}), 403
+            
+        import jwt
+        token_payload = {
+            "sub": str(user.id),
+            "employee_profile_id": str(employee.id),
+            "name": employee.full_name,
+            "role": effective_role,
+            "permissions": permissions,
+            "exp": datetime.now(timezone.utc) + timedelta(hours=12),
+            "iat": datetime.now(timezone.utc),
+            "tenant_id": str(tenant_id),
+            "outlet_id": str(outlet_id) if outlet_id else None
+        }
+        
+        staff_token = jwt.encode(token_payload, current_app.config["JWT_SECRET_KEY"], algorithm="HS256")
+        audit(session, "pos.pin_auth_success", "employee_profile", employee.id, {"employee_code": employee_code})
+        
+        return jsonify({
+            "success": True,
+            "staff_token": staff_token,
+            "staff": {
+                "id": str(user.id),
+                "name": employee.full_name,
+                "role": effective_role,
+                "permissions": permissions
+            }
+        })
+
 @pos_bp.post("/shifts/open")
 @require_role("staff")
 def open_shift():
@@ -518,8 +617,21 @@ def create_pos_order():
     table_label = str(data.get("table_label") or "").strip()
     guest_name = str(data.get("customer_name") or data.get("guest_name") or "Counter Guest").strip()
     guest_phone = str(data.get("customer_phone") or data.get("guest_phone") or "").strip()
-    waiter_name = str(data.get("waiter_name") or "").strip()
-    cashier_name = str(data.get("cashier_name") or g.current_user.get("email") or "Cashier").strip()
+    current_staff = getattr(g, "current_staff", None)
+    
+    if current_staff:
+        waiter_id = uuid.UUID(current_staff["id"])
+        cashier_id = uuid.UUID(current_staff["id"])
+        waiter_name = current_staff["name"]
+        cashier_name = current_staff["name"]
+    else:
+        waiter_id = None
+        try:
+            cashier_id = uuid.UUID(g.current_user["id"]) if getattr(g, "current_user", None) else None
+        except BaseException:
+            cashier_id = None
+        waiter_name = str(data.get("waiter_name") or "").strip()
+        cashier_name = str(data.get("cashier_name") or g.current_user.get("email") if getattr(g, "current_user", None) else "Cashier").strip()
 
     # Financial inputs
     discount_amount = max(0, int(data.get("discount_amount") or 0))
@@ -754,9 +866,12 @@ def create_pos_order():
             paid_cash=captured_cash,
             paid_online=captured_online,
             change_returned=change_returned,
+            waiter_id=waiter_id,
             waiter_name=waiter_name,
+            cashier_id=cashier_id,
             cashier_name=cashier_name,
             shift_id=shift_id,
+            tenant_id=table.tenant_id if table else None,
             version=1,
             inventory_deducted=False,
             confirmed_at=now,
@@ -969,12 +1084,22 @@ def settle_pos_order(order_id: uuid.UUID):
         ).scalars().all()
         existing_paid = sum(p.amount for p in existing_payments)
 
+        current_staff = getattr(g, "current_staff", None)
         user_guid = None
-        try:
-            user_guid = uuid.UUID(g.current_user["id"])
-        except Exception:
-            pass
-        cashier_name = g.current_user.get("email") or "Cashier"
+        if current_staff:
+            user_guid = uuid.UUID(current_staff["id"])
+            cashier_name = current_staff["name"]
+        else:
+            try:
+                user_guid = uuid.UUID(g.current_user["id"]) if getattr(g, "current_user", None) else None
+            except BaseException:
+                pass
+            cashier_name = g.current_user.get("email") if getattr(g, "current_user", None) else "Cashier"
+        
+        # We need to set cashier_id on order if not set, or update it
+        if not order.cashier_id:
+            order.cashier_id = user_guid
+            order.cashier_name = cashier_name
 
         if existing_paid == order.total and order.total > 0:
             # Already fully paid via /payments endpoint
