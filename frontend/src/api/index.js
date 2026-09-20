@@ -1379,6 +1379,29 @@ const api = {
     return request('/api/growth/rfm');
   },
 
+  // Phase 4.2: Enterprise Command Center & Group P&L
+  getEnterpriseCommandCenter: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/enterprise/command-center${qs ? `?${qs}` : ''}`);
+  },
+
+  getEnterpriseGroupPnl: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/enterprise/group-pnl${qs ? `?${qs}` : ''}`);
+  },
+
+  // Phase 4.3: SaaS Onboarding
+  getSaaSPlans: async () => {
+    return request('/api/v1/saas/plans');
+  },
+
+  provisionTenant: async (data) => {
+    return request('/api/v1/saas/provision', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();

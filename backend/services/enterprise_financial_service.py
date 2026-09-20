@@ -33,6 +33,9 @@ class EnterpriseFinancialService:
         session: Session,
         tenant_id: uuid.UUID,
         month_period: str,  # YYYY-MM
+        group_id: Optional[str] = None,
+        brand_id: Optional[str] = None,
+        outlet_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Calculates the complete Group-level P&L statement for a specified month:
@@ -44,11 +47,17 @@ class EnterpriseFinancialService:
         6. Operating Overheads (Platform commissions, delivery charges, royalties)
         7. Net Operating Profit = Gross Profit - Labor Cost - Overheads
         """
-        outlets = session.execute(
-            select(Outlet).where(
-                and_(Outlet.tenant_id == tenant_id, Outlet.status == "active")
-            )
-        ).scalars().all()
+        query = select(Outlet).where(
+            and_(Outlet.tenant_id == tenant_id, Outlet.status == "active")
+        )
+        if outlet_id:
+            query = query.where(Outlet.id == outlet_id)
+        elif brand_id:
+            query = query.where(Outlet.brand_id == brand_id)
+        elif group_id:
+            query = query.where(Outlet.group_id == group_id)
+
+        outlets = session.execute(query).scalars().all()
         outlet_ids = [o.id for o in outlets]
 
         # 1. Orders & Sales

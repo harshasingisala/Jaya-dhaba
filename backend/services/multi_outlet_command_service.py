@@ -33,6 +33,9 @@ class MultiOutletCommandService:
         session: Session,
         tenant_id: uuid.UUID,
         target_date: Optional[date] = None,
+        group_id: Optional[str] = None,
+        brand_id: Optional[str] = None,
+        outlet_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Consolidates real-time performance across all outlets for a tenant:
@@ -42,11 +45,17 @@ class MultiOutletCommandService:
         - Outlet benchmark rankings
         - Average preparation time per outlet
         """
-        outlets = session.execute(
-            select(Outlet).where(
-                and_(Outlet.tenant_id == tenant_id, Outlet.status == "active")
-            )
-        ).scalars().all()
+        query = select(Outlet).where(
+            and_(Outlet.tenant_id == tenant_id, Outlet.status == "active")
+        )
+        if outlet_id:
+            query = query.where(Outlet.id == outlet_id)
+        elif brand_id:
+            query = query.where(Outlet.brand_id == brand_id)
+        elif group_id:
+            query = query.where(Outlet.group_id == group_id)
+
+        outlets = session.execute(query).scalars().all()
 
         query_date_str = (target_date or datetime.now(timezone.utc).date()).isoformat()
 

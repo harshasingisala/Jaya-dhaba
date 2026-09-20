@@ -24,8 +24,18 @@ def get_command_center():
     """Consolidated Multi-Outlet Executive Dashboard."""
     ctx = get_current_context()
     tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    group_id = request.args.get("group_id")
+    brand_id = request.args.get("brand_id")
+    outlet_id = request.args.get("outlet_id")
+    
     with get_db() as db:
-        data = MultiOutletCommandService.get_consolidated_dashboard(session=db, tenant_id=tenant_id)
+        data = MultiOutletCommandService.get_consolidated_dashboard(
+            session=db, 
+            tenant_id=tenant_id,
+            group_id=group_id,
+            brand_id=brand_id,
+            outlet_id=outlet_id
+        )
         return jsonify(data), 200
 
 
@@ -35,12 +45,18 @@ def get_group_pnl():
     ctx = get_current_context()
     tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
     month_period = request.args.get("month", datetime.now(timezone.utc).strftime("%Y-%m"))
+    group_id = request.args.get("group_id")
+    brand_id = request.args.get("brand_id")
+    outlet_id = request.args.get("outlet_id")
 
     with get_db() as db:
         data = EnterpriseFinancialService.generate_group_pnl(
             session=db,
             tenant_id=tenant_id,
             month_period=month_period,
+            group_id=group_id,
+            brand_id=brand_id,
+            outlet_id=outlet_id
         )
         return jsonify(data), 200
 

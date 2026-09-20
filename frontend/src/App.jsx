@@ -14,6 +14,7 @@ const OrderTrackingRedirect = lazy(() => import("./pages/OrderTrackingRedirect")
 const Terms = lazy(() => import("./pages/Terms"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const NotFound = lazy(() => import("./pages/NotFound"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
 const ChatBot = lazy(() => import("./components/ChatBot"));
 const FavoritesDrawer = lazy(() => import("./components/FavoritesDrawer"));
 const CartDrawer = lazy(() => import("./components/CartDrawer"));
@@ -55,6 +56,7 @@ function AnimatedRoutes() {
             <Route path="/track" element={<Track />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
+            <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/order-tracking/:id" element={<OrderTrackingRedirect />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
