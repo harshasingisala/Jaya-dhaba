@@ -3953,6 +3953,48 @@ class DevicePairingCode(Base, OutletScopedMixin):
         }
 
 
+class PrintJob(Base, OutletScopedMixin):
+    """Persistent hardware print queue for ESC/POS receipt and KOT thermal printing."""
+    __tablename__ = "print_jobs"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    printer_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("printer_station_mappings.id", ondelete="SET NULL"), nullable=True)
+    station_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("kitchen_stations.id", ondelete="SET NULL"), nullable=True)
+    order_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("orders.id", ondelete="CASCADE"), nullable=True)
+    job_type: Mapped[str] = mapped_column(String(30), default="receipt")  # receipt, kot, test_slip, shift_summary
+    status: Mapped[str] = mapped_column(String(20), default="queued")  # queued, printing, completed, failed
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=5)
+    payload_text: Mapped[str] = mapped_column(Text, nullable=False)
+    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(String(120), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+    printer = relationship("PrinterStationMapping")
+    station = relationship("KitchenStation")
+    order = relationship("Order")
+
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "outlet_id": str(self.outlet_id),
+            "printer_id": str(self.printer_id) if self.printer_id else None,
+            "station_id": str(self.station_id) if self.station_id else None,
+            "order_id": str(self.order_id) if self.order_id else None,
+            "job_type": self.job_type,
+            "status": self.status,
+            "attempts": self.attempts,
+            "max_attempts": self.max_attempts,
+            "payload_text": self.payload_text,
+            "error_message": self.error_message,
+            "idempotency_key": self.idempotency_key,
+            "created_at": self.created_at.isoformat(),
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
 class FraudIncident(Base, OutletScopedMixin):
     """Suspicious loss prevention events flagged by rule-based anomaly scoring."""
     __tablename__ = "fraud_incidents"

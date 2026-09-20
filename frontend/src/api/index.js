@@ -1504,10 +1504,18 @@ const api = {
   getPaymentReconciliation: async (date) => request(`/api/v1/finance/reconciliation/payments${date ? `?date=${date}` : ''}`),
   getFinancialPnl: async (month) => request(`/api/v1/finance/pnl${month ? `?month=${month}` : ''}`),
 
+  // Offline POS & Hardware Sync (Phase 4.7)
+  syncOfflineOrdersBatch: async (orders, deviceId = null) => request('/api/pos/sync/batch', { method: 'POST', body: JSON.stringify({ orders, device_id: deviceId }) }),
+  getPrintJobs: async (status = 'queued') => request(`/api/pos/sync/print-jobs?status=${status}`),
+  enqueuePrintJob: async (data) => request('/api/pos/sync/print-jobs', { method: 'POST', body: JSON.stringify(data) }),
+  updatePrintJobStatus: async (jobId, status, errorMsg = null) => request(`/api/pos/sync/print-jobs/${jobId}/status`, { method: 'POST', body: JSON.stringify({ status, error_message: errorMsg }) }),
+  getSyncHealth: async () => request('/api/pos/sync/health'),
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();
   },
 };
 
+export { api };
 export default api;

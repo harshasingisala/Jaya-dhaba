@@ -39,12 +39,19 @@ import {
   X,
   RotateCcw,
   Scissors,
-  Split
+  Split,
+  Wifi,
+  WifiOff,
+  CloudDownload,
+  AlertTriangle
 } from 'lucide-react';
 import api from '../../../api';
 import { useToast } from '../../../components/Toast';
 import { useStaff } from '../../../context/StaffContext';
 import { playNewOrderSound, playTapSound, playFireKotSound, playSettleSound } from '../../../utils/adminAudio';
+import { syncEngine } from '../../../utils/syncEngine';
+import { enqueueOfflineOrder, getAllOfflineOrders, clearSyncedData } from '../../../utils/offlineStorage';
+import { queueAndPrintReceipt, queueAndPrintKot } from '../../../utils/hardwareService';
 import SplitBillModal from './SplitBillModal';
 import MultiTenderPaymentSheet from './MultiTenderPaymentSheet';
 import RefundModal from './RefundModal';
@@ -141,6 +148,46 @@ export default function FastPOS() {
   const [modalSelectedModifiers, setModalSelectedModifiers] = useState({}); // { [groupId]: [optionId1, ...] }
   const [modalQty, setModalQty] = useState(1);
   const [modalSpecialNote, setModalSpecialNote] = useState('');
+
+  // Offline Sync & Hardware State (Phase 4.7)
+  const [syncState, setSyncState] = useState({
+    isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
+    isSyncing: false,
+    lastSyncAt: null,
+    stats: { pendingOrders: 0, conflictOrders: 0, queuedPrintJobs: 0 },
+  });
+  const [syncDrawerOpen, setSyncDrawerOpen] = useState(false);
+  const [offlineOrdersList, setOfflineOrdersList] = useState([]);
+
+  useEffect(() => {
+    const unsubscribe = syncEngine.subscribe((state) => {
+      setSyncState(state);
+    });
+    syncEngine.startAutoSync(15000);
+    return () => {
+      unsubscribe();
+      syncEngine.stopAutoSync();
+    };
+  }, []);
+
+  const loadOfflineOrdersList = async () => {
+    try {
+      const all = await getAllOfflineOrders();
+      setOfflineOrdersList(all.reverse());
+    } catch (e) {
+      console.warn('Failed to read offline orders list', e);
+    }
+  };
+
+  const handleManualSync = async () => {
+    const res = await syncEngine.syncNow();
+    if (res?.success) {
+      toast(`Sync complete! ${res.synced?.length || 0} orders reconciled.`, 'success');
+      loadOfflineOrdersList();
+    } else if (res?.error) {
+      toast(`Sync error: ${res.error}`, 'error');
+    }
+  };
 
   // Clock
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -656,6 +703,24 @@ export default function FastPOS() {
         })),
       };
 
+      // Offline Fallback Guard (Phase 4.7)
+      if (!syncState.isOnline || !navigator.onLine) {
+        const offRecord = await enqueueOfflineOrder({
+          ...payload,
+          subtotal: calculations.subtotal,
+          tax: calculations.tax,
+          total: calculations.grandTotal,
+        });
+        await queueAndPrintReceipt(
+          { ...payload, subtotal: calculations.subtotal, tax: calculations.tax, total: calculations.grandTotal },
+          { name: 'Jaya Dhaba' }
+        );
+        playNewOrderSound();
+        toast(`Offline Order #${offRecord.offline_ref} saved locally & queued for sync!`, 'info');
+        clearTicket();
+        return;
+      }
+
       const res = await api.createPosOrder(payload);
       if (res?.success && res.order) {
         playNewOrderSound();
@@ -684,6 +749,45 @@ export default function FastPOS() {
       }
     } catch (err) {
       console.error('Order settlement failed:', err);
+      if (!navigator.onLine || err.message?.includes('fetch') || err.message?.includes('Network') || err.message?.includes('Failed')) {
+        const offRecord = await enqueueOfflineOrder({
+          idempotency_key: idempotencyKey,
+          channel,
+          table_id: selectedTable?.id || null,
+          table_label: selectedTable?.label || '',
+          customer_name: customerName || (channel === 'dine_in' ? `Table ${selectedTable?.label}` : 'Counter Customer'),
+          customer_phone: customerPhone,
+          waiter_name: waiterName,
+          cashier_name: activeShift?.opened_by_name || 'Cashier',
+          discount_amount: calculations.discountAmount,
+          discount_reason: discountReason || '',
+          parcel_charge: calculations.parcelCharge,
+          payment_method: paymentMethod,
+          paid_cash: paymentMethod === 'cash' ? (Number(cashTendered) || calculations.grandTotal) : 0,
+          paid_online: paymentMethod === 'upi' || paymentMethod === 'card' ? calculations.grandTotal : (Number(paidOnlineInput) || 0),
+          change_returned: paymentMethod === 'cash' ? tenderCalculations.change : 0,
+          send_to_kitchen: true,
+          items: cartItems.map((it) => ({
+            menu_item_id: it.menu_item_id,
+            portion: it.portion,
+            portion_id: it.portion_id || null,
+            qty: it.qty,
+            unit_price: it.unit_price,
+            special_note: it.note,
+          })),
+          subtotal: calculations.subtotal,
+          tax: calculations.tax,
+          total: calculations.grandTotal,
+        });
+        await queueAndPrintReceipt(
+          { total: calculations.grandTotal, subtotal: calculations.subtotal, tax: calculations.tax, items: cartItems, payment_method: paymentMethod },
+          { name: 'Jaya Dhaba' }
+        );
+        playNewOrderSound();
+        toast(`Network unreachable. Order saved locally (#${offRecord.offline_ref}) and queued for sync!`, 'info');
+        clearTicket();
+        return;
+      }
       toast(err.message || 'Submission failed. Ticket draft and idempotency key preserved. Verify before retrying.', 'error');
     } finally {
       setIsSubmittingOrder(false);
@@ -1082,6 +1186,35 @@ export default function FastPOS() {
               </button>
             )}
           </div>
+
+          {/* Offline Sync & Hardware Status Pill */}
+          <button
+            onClick={() => {
+              loadOfflineOrdersList();
+              setSyncDrawerOpen(true);
+            }}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm ${
+              !syncState.isOnline
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-900 animate-pulse'
+                : syncState.stats.pendingOrders > 0
+                ? 'bg-blue-50 border-blue-300 text-blue-800'
+                : 'bg-emerald-50 border-emerald-300 text-emerald-800'
+            }`}
+            title="Terminal Sync & Hardware Spooler Status"
+          >
+            {!syncState.isOnline ? (
+              <WifiOff size={13} className="text-amber-700" />
+            ) : (
+              <Wifi size={13} className="text-emerald-700" />
+            )}
+            <span className="text-[10px] font-black uppercase tracking-wider">
+              {!syncState.isOnline
+                ? `Offline (${syncState.stats.pendingOrders} queued)`
+                : syncState.stats.pendingOrders > 0
+                ? `Sync (${syncState.stats.pendingOrders})`
+                : 'Online'}
+            </span>
+          </button>
 
           <div className="flex items-center gap-2 text-xs font-serif italic text-heritage-espresso bg-white px-3.5 py-1.5 rounded-xl border border-heritage-espresso/10 shadow-sm">
             <Clock size={14} className="text-heritage-gold" />
@@ -2536,6 +2669,130 @@ export default function FastPOS() {
           }}
           onCancel={() => setPinPadOpen(false)}
         />
+      )}
+
+      {/* Offline Sync & Hardware Modal (Phase 4.7) */}
+      {syncDrawerOpen && (
+        <div className="fixed inset-0 bg-heritage-espresso/70 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
+          <div className="bg-heritage-cream w-full max-w-2xl rounded-3xl border border-heritage-espresso/20 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            {/* Header */}
+            <div className="bg-heritage-espresso text-heritage-cream px-6 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`p-2 rounded-xl ${syncState.isOnline ? 'bg-emerald-500/20 text-emerald-400' : 'bg-amber-500/20 text-amber-400'}`}>
+                  {syncState.isOnline ? <Wifi size={20} /> : <WifiOff size={20} />}
+                </div>
+                <div>
+                  <h3 className="font-serif font-bold text-lg leading-tight">Offline POS & Hardware Hub</h3>
+                  <p className="text-xs text-heritage-cream/60">
+                    Network: <span className="font-bold">{syncState.isOnline ? 'ONLINE' : 'OFFLINE (Local Queue)'}</span> • Auto-Sync: 15s
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSyncDrawerOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10 text-heritage-cream/70 hover:text-white transition-colors"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Content & Metrics */}
+            <div className="p-6 space-y-5 overflow-y-auto flex-1">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="bg-white p-3.5 rounded-2xl border border-heritage-espresso/10 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-heritage-espresso/60">Pending Sync</p>
+                  <p className="text-2xl font-bold text-heritage-espresso mt-1">{syncState.stats.pendingOrders || 0}</p>
+                </div>
+                <div className="bg-white p-3.5 rounded-2xl border border-heritage-espresso/10 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-heritage-espresso/60">Conflicts</p>
+                  <p className="text-2xl font-bold text-amber-600 mt-1">{syncState.stats.conflictOrders || 0}</p>
+                </div>
+                <div className="bg-white p-3.5 rounded-2xl border border-heritage-espresso/10 text-center">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-heritage-espresso/60">Spooler Jobs</p>
+                  <p className="text-2xl font-bold text-heritage-espresso mt-1">{syncState.stats.queuedPrintJobs || 0}</p>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={handleManualSync}
+                  disabled={syncState.isSyncing || !syncState.isOnline}
+                  className={`flex-1 py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all ${
+                    syncState.isSyncing || !syncState.isOnline
+                      ? 'bg-heritage-stone/40 text-heritage-espresso/40 cursor-not-allowed'
+                      : 'bg-heritage-espresso text-heritage-cream hover:bg-heritage-espresso/90 shadow-md'
+                  }`}
+                >
+                  <CloudDownload size={16} />
+                  <span>{syncState.isSyncing ? 'Synchronizing with Cloud...' : 'Sync Pending Orders Now'}</span>
+                </button>
+                <button
+                  onClick={async () => {
+                    await clearSyncedData();
+                    loadOfflineOrdersList();
+                    toast('Cleared synced local archive', 'info');
+                  }}
+                  className="py-3 px-4 rounded-xl border border-heritage-espresso/20 text-xs font-bold text-heritage-espresso hover:bg-white transition-colors"
+                >
+                  Clear Synced
+                </button>
+              </div>
+
+              {/* Offline Orders Queue Table */}
+              <div>
+                <h4 className="text-xs font-black uppercase tracking-wider text-heritage-espresso/70 mb-2">
+                  Local Terminal Order Queue ({offlineOrdersList.length})
+                </h4>
+                {offlineOrdersList.length === 0 ? (
+                  <div className="bg-white rounded-2xl border border-dashed border-heritage-espresso/20 p-8 text-center text-sm text-heritage-espresso/50">
+                    No orders in local storage. All terminal bills are synchronized.
+                  </div>
+                ) : (
+                  <div className="bg-white rounded-2xl border border-heritage-espresso/10 overflow-hidden divide-y divide-heritage-espresso/5 max-h-60 overflow-y-auto">
+                    {offlineOrdersList.map((order) => (
+                      <div key={order.offline_ref} className="p-3 flex items-center justify-between text-xs hover:bg-heritage-stone/20">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-heritage-espresso">Ref #{order.offline_ref}</span>
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                              order.sync_status === 'synced'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : order.sync_status === 'conflict'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-blue-100 text-blue-800'
+                            }`}>
+                              {order.sync_status || 'pending'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-heritage-espresso/60 mt-0.5">
+                            {order.channel} • {order.items?.length || 0} items • {order.customer_name || 'Walk-in'}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <span className="font-mono font-bold text-heritage-espresso">{formatRupee(order.total || 0)}</span>
+                          <p className="text-[10px] text-heritage-espresso/40">
+                            {order.created_at ? new Date(order.created_at).toLocaleTimeString() : ''}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="bg-white border-t border-heritage-espresso/10 px-6 py-3.5 flex justify-end">
+              <button
+                onClick={() => setSyncDrawerOpen(false)}
+                className="px-5 py-2 rounded-xl bg-heritage-espresso text-heritage-cream text-xs font-bold hover:bg-heritage-espresso/90 transition-colors"
+              >
+                Close Hub
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
     </div>

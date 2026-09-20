@@ -43,6 +43,8 @@ from .webhooks import bp as webhooks_bp
 # Phase 4 — JayaAI, Voice POS
 from .ai import ai_bp
 from .voice import voice_bp
+# Phase 4.7 — Offline POS & Hardware Sync
+from .offline_sync import offline_sync_bp
 
 
 def register_blueprints(app):
@@ -92,5 +94,7 @@ def register_blueprints(app):
     # Phase 4 — JayaAI, Voice POS
     app.register_blueprint(ai_bp)
     app.register_blueprint(voice_bp)
+    # Phase 4.7 — Offline POS & Hardware Sync
+    app.register_blueprint(offline_sync_bp)
 
 

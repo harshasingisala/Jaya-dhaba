@@ -80,7 +80,8 @@ def init_security_middleware(app: Flask):
                 "/api/csp-report",
                 "/api/jaya-concierge",
                 "/api/chat",
-                "/api/v1/omnichannel/webhook"
+                "/api/v1/omnichannel/webhook",
+                "/api/pos/sync",
             )
             if not any(request.path.startswith(prefix) for prefix in csrf_exempt_prefixes):
                 cookie_token = request.cookies.get(CSRF_COOKIE)
