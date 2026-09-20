@@ -1402,6 +1402,43 @@ const api = {
     });
   },
 
+  // Phase 4.4: Procurement & Central Kitchen
+  // Suppliers
+  listSuppliers: async () => request('/api/procurement/suppliers'),
+  createSupplier: async (data) => request('/api/procurement/suppliers', { method: 'POST', body: JSON.stringify(data) }),
+  getSupplier: async (id) => request(`/api/procurement/suppliers/${id}`),
+  updateSupplier: async (id, data) => request(`/api/procurement/suppliers/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+
+  // Purchase Orders
+  listPurchaseOrders: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/procurement/purchase-orders${qs ? `?${qs}` : ''}`);
+  },
+  createPurchaseOrder: async (data) => request('/api/procurement/purchase-orders', { method: 'POST', body: JSON.stringify(data) }),
+  getPurchaseOrder: async (id) => request(`/api/procurement/purchase-orders/${id}`),
+  updatePurchaseOrderStatus: async (id, data) => request(`/api/procurement/purchase-orders/${id}/status`, { method: 'POST', body: JSON.stringify(data) }),
+
+  // Goods Receipts
+  listGoodsReceipts: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/procurement/goods-receipts${qs ? `?${qs}` : ''}`);
+  },
+  createGoodsReceipt: async (data) => request('/api/procurement/goods-receipts', { method: 'POST', body: JSON.stringify(data) }),
+  getGoodsReceipt: async (id) => request(`/api/procurement/goods-receipts/${id}`),
+
+  // Central Kitchen Batches
+  listCKBatches: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/central-kitchen/batches${qs ? `?${qs}` : ''}`);
+  },
+  createCKBatch: async (data) => request('/api/v1/central-kitchen/batches', { method: 'POST', body: JSON.stringify(data) }),
+
+  // Inter-Outlet Transfers
+  createTransferRequest: async (data) => request('/api/v1/central-kitchen/transfers', { method: 'POST', body: JSON.stringify(data) }),
+  approveTransfer: async (id) => request(`/api/v1/central-kitchen/transfers/${id}/approve`, { method: 'POST' }),
+  dispatchTransfer: async (id) => request(`/api/v1/central-kitchen/transfers/${id}/dispatch`, { method: 'POST' }),
+  receiveTransfer: async (id, data) => request(`/api/v1/central-kitchen/transfers/${id}/receive`, { method: 'POST', body: JSON.stringify(data) }),
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();

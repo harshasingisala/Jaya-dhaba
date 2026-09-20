@@ -232,9 +232,14 @@ def process_goods_receipt(
                 )
             ).first()
             if po_item:
-                po_item.received_quantity = (po_item.received_quantity + received_qty).quantize(
+                new_received_qty = (po_item.received_quantity + received_qty).quantize(
                     Decimal("0.001"), rounding=ROUND_HALF_UP
                 )
+                if new_received_qty > po_item.ordered_quantity:
+                    raise GRNValidationError(
+                        f"Cannot receive {new_received_qty} units; exceeds ordered quantity {po_item.ordered_quantity} for material {rm.id}"
+                    )
+                po_item.received_quantity = new_received_qty
 
     grn.total_received_amount = total_received_amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 

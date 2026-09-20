@@ -31,6 +31,13 @@ const CustomerCommandCenter = React.lazy(() => import('./Admin/views/CustomerCom
 const LoyaltyManager = React.lazy(() => import('./Admin/views/LoyaltyManager'));
 const CampaignBuilder = React.lazy(() => import('./Admin/views/CampaignBuilder'));
 const GrowthAnalytics = React.lazy(() => import('./Admin/views/GrowthAnalytics'));
+// Phase 4.4 Views
+const ProcurementCommandCenter = React.lazy(() => import('./Admin/views/ProcurementCommandCenter'));
+const SupplierManager = React.lazy(() => import('./Admin/views/SupplierManager'));
+const PurchaseOrderManager = React.lazy(() => import('./Admin/views/PurchaseOrderManager'));
+const GoodsReceiptManager = React.lazy(() => import('./Admin/views/GoodsReceiptManager'));
+const InterOutletTransfers = React.lazy(() => import('./Admin/views/InterOutletTransfers'));
+const CentralKitchenManager = React.lazy(() => import('./Admin/views/CentralKitchenManager'));
 
 export { getAdminAudioCtx, playNewOrderSound, playWaiterCallSound };
 
@@ -151,6 +158,13 @@ export default function Admin() {
               <Route path="/loyalty" element={<LoyaltyManager />} />
               <Route path="/campaigns" element={<CampaignBuilder />} />
               <Route path="/growth" element={<GrowthAnalytics />} />
+              {/* Phase 4.4 Routes */}
+              <Route path="/procurement/dashboard" element={<ProcurementCommandCenter />} />
+              <Route path="/procurement/suppliers" element={<SupplierManager />} />
+              <Route path="/procurement/purchase-orders" element={<PurchaseOrderManager />} />
+              <Route path="/procurement/goods-receipts" element={<GoodsReceiptManager />} />
+              <Route path="/procurement/transfers" element={<InterOutletTransfers />} />
+              <Route path="/procurement/central-kitchen" element={<CentralKitchenManager />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Routes>
           </Suspense>

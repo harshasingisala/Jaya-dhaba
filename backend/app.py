@@ -28,7 +28,7 @@ from realtime import init_realtime
 from security_middleware import init_security_middleware
 from routes import register_blueprints
 from security_log import log_security_event
-from request_context import get_real_ip
+from request_context import get_real_ip, clear_current_context
 from utils.validation import contains_forbidden_nosql_operator, validate_lengths
 from validators import ValidationError
 
@@ -198,6 +198,10 @@ def create_app(overrides: dict | None = None) -> Flask:
         optional_user()
         from request_context import resolve_request_context
         resolve_request_context(getattr(g, "current_user", None))
+
+    @app.teardown_request
+    def teardown_context(exception=None):
+        clear_current_context()
 
     @app.after_request
     def security_headers(response):

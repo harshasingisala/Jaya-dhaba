@@ -121,6 +121,8 @@ class ModifierEngine:
             )
             .filter_by(menu_item_id=menu_item_id)
         ).unique().scalars().all()
+        
+        print(f"[DEBUG ENGINE] menu_item_id={menu_item_id} links={links}")
 
         attached_groups = [link.group for link in links if link.group and link.group.active]
 

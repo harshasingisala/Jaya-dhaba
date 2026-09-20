@@ -186,16 +186,41 @@ def optional_user():
     if not user:
         g.current_user = None
         return None
+    from flask import request
+    active_outlet_id = request.headers.get("X-Outlet-Id")
+    effective_role, permissions, permitted_outlet_ids = resolve_user_authorization(user, active_outlet_id)
+
     g.current_user = {
         "id": identity,
-        "role": user.role,
+        "role": effective_role,
         "email": user.email,
         "phone": user.phone,
         "tenant_id": str(user.tenant_id) if getattr(user, "tenant_id", None) else None,
         "outlet_id": str(user.outlet_id) if getattr(user, "outlet_id", None) else None,
-        "permitted_outlet_ids": [str(user.outlet_id)] if getattr(user, "outlet_id", None) else [],
+        "permitted_outlet_ids": permitted_outlet_ids,
+        "permissions": permissions,
     }
     return g.current_user
+
+def resolve_user_authorization(user, active_outlet_id=None):
+    effective_role = user.role
+    permissions = []
+    permitted_outlet_ids = [str(user.outlet_id)] if getattr(user, "outlet_id", None) else []
+    
+    if hasattr(user, "role_rel") and user.role_rel:
+        permissions.extend([p.permission.code for p in user.role_rel.permissions if p.permission])
+        
+    if hasattr(user, "outlet_access"):
+        for access in user.outlet_access:
+            if access.outlet_id:
+                permitted_outlet_ids.append(str(access.outlet_id))
+            
+            if active_outlet_id and str(access.outlet_id) == str(active_outlet_id):
+                if hasattr(access, "role") and access.role:
+                    effective_role = access.role.name
+                    permissions = [p.permission.code for p in access.role.permissions if p.permission]
+                    
+    return effective_role, list(set(permissions)), list(set(permitted_outlet_ids))
 
 
 def _active_user(identity: str):
@@ -203,11 +228,33 @@ def _active_user(identity: str):
         user_id = uuid.UUID(str(identity))
         from db import get_db
         from request_context import system_context
+        from sqlalchemy.orm import joinedload
         with system_context():
             with get_db() as session:
-                user = session.execute(select(User).filter_by(id=user_id)).scalar_one_or_none()
+                from models import UserOutletAccess, Role, RolePermission
+                user = session.execute(
+                    select(User)
+                    .options(
+                        joinedload(User.outlet_access).joinedload(UserOutletAccess.role).joinedload(Role.permissions).joinedload(RolePermission.permission)
+                    )
+                    .filter_by(id=user_id)
+                ).unique().scalar_one_or_none()
                 if user and hasattr(user, "status") and user.status != "active":
                     return None
+                
+                # Fetch role if it exists (avoids adding property to User before migration completes)
+                if user and getattr(user, "role_id", None):
+                    from models import Role, RolePermission
+                    role = session.execute(
+                        select(Role).options(
+                            joinedload(Role.permissions).joinedload(RolePermission.permission)
+                        ).filter_by(id=user.role_id)
+                    ).unique().scalar_one_or_none()
+                    user.role_rel = role
+                else:
+                    if user:
+                        user.role_rel = None
+                        
                 return user
     except Exception as e:
         import logging
@@ -235,19 +282,21 @@ def require_min_role(min_role: str, missing_status: int = 401):
             user = _active_user(identity)
             if not user:
                 return jsonify({"success": False, "message": "Unauthorized"}), missing_status
-            user_role = user.role
+            active_outlet_id = request.headers.get("X-Outlet-Id")
+            effective_role, permissions, permitted_outlet_ids = resolve_user_authorization(user, active_outlet_id)
             
-            if ROLE_RANK.get(user_role, 0) < required_rank:
+            if ROLE_RANK.get(effective_role, 0) < required_rank:
                 return jsonify({"success": False, "message": "Forbidden: Insufficient permissions"}), 403
-            
+
             g.current_user = {
                 "id": identity,
-                "role": user_role,
+                "role": effective_role,
                 "email": user.email,
                 "phone": user.phone,
                 "tenant_id": str(user.tenant_id) if getattr(user, "tenant_id", None) else None,
                 "outlet_id": str(user.outlet_id) if getattr(user, "outlet_id", None) else None,
-                "permitted_outlet_ids": [str(user.outlet_id)] if getattr(user, "outlet_id", None) else [],
+                "permitted_outlet_ids": permitted_outlet_ids,
+                "permissions": permissions,
             }
             from request_context import resolve_request_context
             resolve_request_context(g.current_user)
@@ -261,6 +310,48 @@ def require_min_role(min_role: str, missing_status: int = 401):
 
 require_role = require_min_role
 require_auth = require_min_role("waiter")
+
+def require_permission(permission_code: str):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            try:
+                verify_jwt_in_request()
+                identity = get_jwt_identity()
+                claims = get_jwt()
+                if is_jti_blacklisted(claims.get("jti")):
+                    return jsonify({"success": False, "message": "Unauthorized"}), 401
+            except Exception:
+                return jsonify({"success": False, "message": "Unauthorized"}), 401
+            
+            user = _active_user(identity)
+            if not user:
+                return jsonify({"success": False, "message": "Unauthorized"}), 401
+            
+            active_outlet_id = request.headers.get("X-Outlet-Id")
+            effective_role, permissions, permitted_outlet_ids = resolve_user_authorization(user, active_outlet_id)
+            
+            # Check for the required permission, or if user is superadmin/platform_admin they can bypass
+            if permission_code not in permissions and effective_role not in ("superadmin", "platform_admin", "owner"):
+                return jsonify({"success": False, "message": f"Forbidden: Missing permission {permission_code}"}), 403
+            
+            g.current_user = {
+                "id": identity,
+                "role": effective_role,
+                "email": user.email,
+                "phone": user.phone,
+                "tenant_id": str(user.tenant_id) if getattr(user, "tenant_id", None) else None,
+                "outlet_id": str(user.outlet_id) if getattr(user, "outlet_id", None) else None,
+                "permitted_outlet_ids": permitted_outlet_ids,
+                "permissions": permissions,
+            }
+            from request_context import resolve_request_context
+            resolve_request_context(g.current_user)
+            return func(*args, **kwargs)
+
+        wrapper._requires_auth = True
+        return wrapper
+    return decorator
 
 
 def issue_tokens(session_db, user: User):

@@ -784,10 +784,20 @@ def test_tenant_outlet_isolation_on_splits(client, app):
     """
     headers = auth_headers(client)
     with db.get_db() as session:
+        from models import Tenant, Outlet
         other_tenant_id = uuid.uuid4()
+        other_tenant = Tenant(id=other_tenant_id, name="Other Tenant 3A2", subdomain=f"o3a2-{other_tenant_id.hex[:6]}")
+        session.add(other_tenant)
+        session.flush()
+
+        other_outlet_id = uuid.uuid4()
+        other_outlet = Outlet(id=other_outlet_id, tenant_id=other_tenant_id, name="Other Outlet 3A2", code=f"OUT-{other_outlet_id.hex[:4]}")
+        session.add(other_outlet)
+        session.flush()
+
         other_order = Order(
             tenant_id=other_tenant_id,
-            outlet_id=DEFAULT_OUTLET_ID,
+            outlet_id=other_outlet_id,
             order_number=9999,
             idempotency_key=str(uuid.uuid4()),
             public_token_hash=str(uuid.uuid4()),

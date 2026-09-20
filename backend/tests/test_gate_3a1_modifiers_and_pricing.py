@@ -178,6 +178,7 @@ def test_modifier_min_max_and_required(client, app):
         is_valid, err, upcharge, _ = ModifierEngine.validate_modifier_selections(
             session, item_id, selections=[]
         )
+        print(f"[DEBUG TEST] is_valid={is_valid}, err={err}")
         assert not is_valid
         assert "required" in err.lower()
 

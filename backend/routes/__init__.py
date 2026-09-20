@@ -11,6 +11,7 @@ from .qr_sessions import bp as qr_sessions_bp
 from .reservations import bp as reservations_bp
 from .sse import bp as sse_bp
 from .staff import bp as staff_bp
+from .roles import bp as roles_bp
 from .features import api_bp as features_api_bp, seo_bp
 from .pos import pos_bp
 from .kots import bp as kots_bp
@@ -58,6 +59,7 @@ def register_blueprints(app):
     app.register_blueprint(admin_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(staff_bp)
+    app.register_blueprint(roles_bp)
     app.register_blueprint(sse_bp)
     # Phase 3C — Customer 360, Loyalty, Campaigns, Growth
     app.register_blueprint(customers_bp)

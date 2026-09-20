@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timezone
 from flask import Blueprint, g, jsonify
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload
 
 import db
 from models import User, AuditLog
@@ -19,8 +20,10 @@ bp = Blueprint("staff", __name__, url_prefix="/api/admin")
 def list_staff():
     with db.get_db() as session:
         staff_list = session.execute(
-            select(User).filter(User.role.in_(["staff", "manager"]))
-        ).scalars().all()
+            select(User)
+            .options(joinedload(User.outlet_access))
+            .filter(User.role.in_(["staff", "manager"]))
+        ).unique().scalars().all()
         
         return jsonify({
             "success": True,
@@ -30,6 +33,13 @@ def list_staff():
                     "email": s.email,
                     "phone": s.phone,
                     "role": s.role,
+                    "role_id": str(s.role_id) if getattr(s, "role_id", None) else None,
+                    "outlet_access": [
+                        {
+                            "outlet_id": str(access.outlet_id),
+                            "role_id": str(access.role_id) if access.role_id else None
+                        } for access in getattr(s, "outlet_access", [])
+                    ],
                     "created_at": s.created_at.isoformat()
                 } for s in staff_list
             ]

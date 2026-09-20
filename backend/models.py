@@ -17,6 +17,7 @@ from sqlalchemy import (
     Table as SqlTable,
     Text,
     Uuid,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, synonym
 
@@ -187,6 +188,72 @@ class Device(Base, OutletScopedMixin):
         }
 
 
+class Permission(Base):
+    __tablename__ = "permissions"
+    
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    code: Mapped[str] = mapped_column(String(100), unique=True, index=True) # e.g. POS.VOID
+    description: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "code": self.code,
+            "description": self.description,
+        }
+
+class Role(Base, TenantScopedMixin):
+    __tablename__ = "roles"
+    
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(100)) # e.g. "Store Manager"
+    description: Mapped[str] = mapped_column(String(255), default="")
+    is_system: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    
+    permissions = relationship("RolePermission", back_populates="role", cascade="all, delete-orphan")
+    
+    def to_dict(self):
+        return {
+            "id": str(self.id),
+            "tenant_id": str(self.tenant_id),
+            "name": self.name,
+            "description": self.description,
+            "is_system": self.is_system,
+            "permissions": [p.permission.code for p in self.permissions if p.permission]
+        }
+
+class RolePermission(Base):
+    __tablename__ = "role_permissions"
+    __table_args__ = (
+        UniqueConstraint("role_id", "permission_id", name="uq_role_permission"),
+    )
+    
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"), index=True)
+    permission_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("permissions.id", ondelete="CASCADE"), index=True)
+    
+    role = relationship("Role", back_populates="permissions")
+    permission = relationship("Permission")
+
+class UserOutletAccess(Base, TenantScopedMixin):
+    __tablename__ = "user_outlet_access"
+    __table_args__ = (
+        UniqueConstraint("user_id", "outlet_id", name="uq_user_outlet_access"),
+    )
+    
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    outlet_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("outlets.id", ondelete="CASCADE"), index=True)
+    role_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("roles.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    
+    user = relationship("User", back_populates="outlet_access")
+    outlet = relationship("Outlet")
+    role = relationship("Role")
+
+
 class User(Base, OutletScopedMixin):
     __tablename__ = "users"
 
@@ -195,6 +262,7 @@ class User(Base, OutletScopedMixin):
     phone: Mapped[str] = mapped_column(String(20), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), default="customer")  # owner, manager, staff, customer
+    role_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("roles.id", ondelete="SET NULL"), nullable=True)
     loyalty_points: Mapped[int] = mapped_column(Integer, default=0)
     
     # Auth Hardening
@@ -208,6 +276,7 @@ class User(Base, OutletScopedMixin):
 
     sessions = relationship("Session", back_populates="user", cascade="all, delete-orphan")
     orders = relationship("Order", back_populates="user")
+    outlet_access = relationship("UserOutletAccess", back_populates="user", cascade="all, delete-orphan")
 
     def to_dict(self):
         return {
@@ -215,6 +284,7 @@ class User(Base, OutletScopedMixin):
             "email": self.email,
             "phone": self.phone,
             "role": self.role,
+            "role_id": str(self.role_id) if self.role_id else None,
             "loyalty_points": self.loyalty_points,
             "tenant_id": str(self.tenant_id) if getattr(self, "tenant_id", None) else str(DEFAULT_TENANT_ID),
             "outlet_id": str(self.outlet_id) if getattr(self, "outlet_id", None) else str(DEFAULT_OUTLET_ID),

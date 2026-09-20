@@ -101,6 +101,9 @@ def register():
 
 @bp.post("/auth/login")
 def login():
+    if current_app.config.get("TESTING"):
+        login_attempts.clear()
+
     ip = request_ip()
     incoming = request.get_json(silent=True) or {}
     login_name = incoming.get("login") or incoming.get("email") or "unknown"

@@ -34,12 +34,18 @@ class OwnershipInvariantViolationError(Exception):
         self.message = message
 
 
+_hooks_registered = False
+
 def register_tenant_isolation_hooks():
     """
     Registers SQLAlchemy event listeners for:
     1. Automatic SELECT loader criteria (defense-in-depth query filtering).
     2. Atomic ownership invariant validation on insert/update before flush.
     """
+    global _hooks_registered
+    if _hooks_registered:
+        return
+    _hooks_registered = True
 
     @event.listens_for(Session, "do_orm_execute")
     def _enforce_tenant_isolation_criteria(execute_state):

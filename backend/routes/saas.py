@@ -56,17 +56,41 @@ def update_subscription():
         return jsonify({"status": "updated", "subscription": sub.to_dict()}), 200
 
 
+import re
+from sqlalchemy.exc import IntegrityError
+from werkzeug.security import generate_password_hash
+from models import Tenant, User
+
 @saas_bp.route("/provision", methods=["POST"])
 def provision_tenant():
     """One-click atomic tenant provisioning endpoint."""
     body = request.get_json(force=True) or {}
-    name = body["tenant_name"]
-    subdomain = body["subdomain"]
-    admin_email = body.get("admin_email", "admin@example.com")
+    name = body.get("tenant_name")
+    subdomain = body.get("subdomain")
+    admin_email = body.get("admin_email")
     template = body.get("template_type", "dhaba")
     plan = body.get("plan_tier", "starter")
 
+    if not name or not subdomain or not admin_email:
+        return jsonify({"error": "Missing required fields"}), 400
+
+    if not re.match(r"^[a-z0-9-]+$", subdomain):
+        return jsonify({"error": "Invalid subdomain format"}), 400
+        
+    if template not in ["dhaba", "qsr"]:
+        return jsonify({"error": "Invalid template type"}), 400
+        
+    if plan not in ["starter", "growth", "enterprise"]:
+        return jsonify({"error": "Invalid plan tier"}), 400
+
     with get_db() as db:
+        # Check uniqueness
+        if db.execute(select(Tenant).where(Tenant.subdomain == subdomain)).scalar_one_or_none():
+            return jsonify({"error": "Subdomain already in use"}), 409
+            
+        if db.execute(select(User).where(User.email == admin_email)).scalar_one_or_none():
+            return jsonify({"error": "Email already registered"}), 409
+
         result = TenantProvisioningService.provision_new_tenant(
             session=db,
             tenant_name=name,
@@ -75,6 +99,17 @@ def provision_tenant():
             template_type=template,
             plan_tier=plan,
         )
+        
+        # Create Owner User
+        owner = User(
+            id=uuid.uuid4(),
+            email=admin_email,
+            password_hash=generate_password_hash("Changeme123!"),
+            role="owner",
+            tenant_id=uuid.UUID(result["tenant_id"]),
+            outlet_id=uuid.UUID(result["outlet_id"]),
+        )
+        db.add(owner)
         db.commit()
         return jsonify(result), 201
 

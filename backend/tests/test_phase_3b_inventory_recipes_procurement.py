@@ -2387,6 +2387,51 @@ def test_grn_partial_then_full_receipt(app, sample_supplier, sample_materials):
             session.close()
 
 
+def test_grn_over_receipt_rejected(app, sample_supplier, sample_materials):
+    with app.app_context():
+        session = db.db_session()
+        try:
+            po = PurchaseOrder(
+                tenant_id=DEFAULT_TENANT_ID,
+                outlet_id=DEFAULT_OUTLET_ID,
+                po_number="PO-SEQ-002",
+                supplier_id=sample_supplier,
+                status="APPROVED",
+                total_estimated_amount=Decimal("1000.00"),
+            )
+            session.add(po)
+            session.flush()
+            session.add(PurchaseOrderItem(
+                purchase_order_id=po.id,
+                raw_material_id=sample_materials["rice_id"],
+                ordered_quantity=Decimal("100.000"),
+                received_quantity=Decimal("0.000"),
+                unit="kg",
+                unit_price=Decimal("10.0000"),
+                total_price=Decimal("1000.00"),
+            ))
+            session.commit()
+
+            with pytest.raises(GRNValidationError, match="exceeds ordered quantity"):
+                process_goods_receipt(
+                    session=session,
+                    tenant_id=DEFAULT_TENANT_ID,
+                    outlet_id=DEFAULT_OUTLET_ID,
+                    grn_number="GRN-SEQ-OVER",
+                    supplier_id=sample_supplier,
+                    purchase_order_id=po.id,
+                    received_items_data=[{
+                        "raw_material_id": str(sample_materials["rice_id"]),
+                        "received_quantity": "100.001",
+                        "unit": "kg",
+                        "actual_unit_cost": "10.0000",
+                        "batch_number": "B-SEQ-OVER",
+                    }],
+                )
+        finally:
+            session.close()
+
+
 def test_stock_adjustment_positive_and_negative(app, sample_materials):
     with app.app_context():
         session = db.db_session()

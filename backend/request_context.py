@@ -100,6 +100,10 @@ def set_current_context(ctx: RequestContext) -> None:
     _context_var.set(ctx)
 
 
+def clear_current_context() -> None:
+    _context_var.set(None)
+
+
 @contextmanager
 def system_context(
     tenant_id: uuid.UUID = DEFAULT_TENANT_ID,
