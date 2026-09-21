@@ -236,6 +236,20 @@ def _ensure_saas_foundation_schema():
             "order_number_counter"
         }
 
+        # Ensure users.role_id column exists
+        if is_postgres:
+            try:
+                conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS role_id UUID REFERENCES roles(id) ON DELETE SET NULL"))
+            except Exception:
+                pass
+        else:
+            try:
+                u_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(users)")).fetchall()]
+                if u_cols and "role_id" not in u_cols:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN role_id CHAR(32)"))
+            except Exception as e:
+                logger.debug("Error adding role_id to users: %s", e)
+
         for tbl in scoped_tables:
             if is_postgres:
                 conn.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS tenant_id UUID REFERENCES tenants(id)"))

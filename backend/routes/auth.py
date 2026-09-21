@@ -227,6 +227,7 @@ def me():
     })
 
 @bp.get("/auth/hierarchy")
+@bp.get("/v1/auth/hierarchy")
 @require_role("customer")
 def get_hierarchy():
     """Returns the authorized Tenancy, Group, Brand, and Outlet hierarchy for the user."""

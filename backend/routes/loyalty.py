@@ -89,7 +89,7 @@ def list_tiers():
     with db.get_db() as session:
         tiers = session.execute(
             select(LoyaltyTierConfig)
-            .where(LoyaltyTierConfiget_current_context().tenant_id == get_current_context().tenant_id, LoyaltyTierConfig.active == True)
+            .where(LoyaltyTierConfig.tenant_id == get_current_context().tenant_id, LoyaltyTierConfig.active == True)
             .order_by(LoyaltyTierConfig.rank)
         ).scalars().all()
         if not tiers:

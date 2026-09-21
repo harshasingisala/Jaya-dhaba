@@ -160,7 +160,17 @@ def create_app(overrides: dict | None = None) -> Flask:
             r"/api/*": {
                 "origins": cors_origins,
                 "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-                "allow_headers": ["Content-Type", "X-CSRF-Token", "Authorization", "Idempotency-Key"],
+                "allow_headers": [
+                    "Content-Type",
+                    "X-CSRF-Token",
+                    "Authorization",
+                    "Idempotency-Key",
+                    "X-Tenant-Id",
+                    "X-Group-Id",
+                    "X-Brand-Id",
+                    "X-Outlet-Id",
+                    "X-Staff-Token",
+                ],
                 "expose_headers": ["X-RateLimit-Remaining", "Retry-After"],
                 "max_age": 3600,
             }

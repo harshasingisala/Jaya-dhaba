@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import api from '../api';
+import { apiUrl } from '../api/config';
 import { useAuth } from './AuthContext';
 
 const EnterpriseContext = createContext();
@@ -36,8 +37,8 @@ export const EnterpriseProvider = ({ children }) => {
       }
       try {
         setLoading(true);
-        // Using raw fetch since api.request might need tenant context which we don't have yet.
-        const res = await fetch('/api/v1/auth/hierarchy', {
+        // Using apiUrl since enterprise context headers aren't set yet during bootstrap.
+        const res = await fetch(apiUrl('/v1/auth/hierarchy'), {
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${accessToken}`

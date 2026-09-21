@@ -2,63 +2,79 @@ import React, { useState, useEffect } from 'react';
 import {
   Building2,
   Palette,
-  FileText,
   Save,
   Loader2,
   CheckCircle,
   AlertCircle,
   Receipt,
   Store,
-  Shield,
 } from 'lucide-react';
 import api from '../../../api';
+import { useEnterprise } from '../../../context/EnterpriseContext';
 
 export default function OrganizationSettings() {
+  const { activeOutlet, activeTenant } = useEnterprise();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [menuPreviewItems, setMenuPreviewItems] = useState([]);
 
   const [form, setForm] = useState({
-    name: 'Jaya Dhaba',
-    address: 'East Marredpally, Secunderabad, Telangana 500026',
-    phone: '+91 73861 85821',
-    gstin: '36AABCU9603R1ZM',
-    fssai_lic: '13621014000342',
-    app_title: 'Jaya Dhaba OS',
+    name: '',
+    address: '',
+    phone: '',
+    gstin: '',
+    fssai_lic: '',
+    app_title: '',
     primary_color: '#D97706',
     secondary_color: '#1E293B',
-    receipt_header: 'Welcome to Jaya Dhaba • Traditional Flavors',
-    receipt_footer: 'Thank you for dining with us! Please visit again.',
+    receipt_header: '',
+    receipt_footer: '',
   });
 
   useEffect(() => {
-    async function fetchOrg() {
+    let active = true;
+    async function fetchOrgAndMenu() {
       setLoading(true);
       try {
-        const res = await api.getOrganizationSettings();
-        if (res) {
-          setForm((prev) => ({
-            ...prev,
-            name: res.outlet?.name || prev.name,
-            address: res.outlet?.address || prev.address,
-            phone: res.outlet?.phone || prev.phone,
-            gstin: res.outlet?.gstin || prev.gstin,
-            fssai_lic: res.outlet?.fssai_lic || prev.fssai_lic,
-            app_title: res.branding?.app_title || prev.app_title,
-            primary_color: res.branding?.primary_color || prev.primary_color,
-            secondary_color: res.branding?.secondary_color || prev.secondary_color,
-            receipt_header: res.branding?.receipt_header || prev.receipt_header,
-            receipt_footer: res.branding?.receipt_footer || prev.receipt_footer,
-          }));
+        const [orgRes, menuRes] = await Promise.allSettled([
+          api.getOrganizationSettings(),
+          api.getMenu ? api.getMenu() : Promise.resolve(null),
+        ]);
+
+        if (!active) return;
+
+        if (orgRes.status === 'fulfilled' && orgRes.value) {
+          const res = orgRes.value;
+          setForm({
+            name: res.outlet?.name || activeOutlet?.name || res.tenant?.name || '',
+            address: res.outlet?.address || '',
+            phone: res.outlet?.phone || '',
+            gstin: res.outlet?.gstin || '',
+            fssai_lic: res.outlet?.fssai_lic || '',
+            app_title: res.branding?.app_title || 'Restaurant OS',
+            primary_color: res.branding?.primary_color || '#D97706',
+            secondary_color: res.branding?.secondary_color || '#1E293B',
+            receipt_header: res.branding?.receipt_header || 'Welcome to our restaurant',
+            receipt_footer: res.branding?.receipt_footer || 'Thank you for dining with us!',
+          });
+        }
+
+        if (menuRes.status === 'fulfilled' && menuRes.value) {
+          const items = Array.isArray(menuRes.value)
+            ? menuRes.value
+            : menuRes.value?.items || menuRes.value?.data || [];
+          setMenuPreviewItems(items.slice(0, 3));
         }
       } catch (err) {
         console.error('Failed to load org settings:', err);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
-    fetchOrg();
-  }, []);
+    fetchOrgAndMenu();
+    return () => { active = false; };
+  }, [activeOutlet?.id, activeTenant?.id]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -74,6 +90,23 @@ export default function OrganizationSettings() {
       setTimeout(() => setMsg(null), 4000);
     }
   };
+
+  // Preview computations
+  const previewItems = menuPreviewItems.length > 0
+    ? menuPreviewItems.map((item) => ({
+        name: item.name,
+        price: Number(item.price_full || item.price || 100),
+        qty: 1,
+      }))
+    : [
+        { name: 'Sample Main Course', price: 250, qty: 1 },
+        { name: 'Sample Beverage', price: 80, qty: 2 },
+      ];
+
+  const subtotal = previewItems.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const cgst = Math.round(subtotal * 0.025 * 100) / 100;
+  const sgst = Math.round(subtotal * 0.025 * 100) / 100;
+  const total = subtotal + cgst + sgst;
 
   if (loading) {
     return (
@@ -135,6 +168,7 @@ export default function OrganizationSettings() {
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  placeholder="Enter store/outlet name"
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none"
                 />
               </div>
@@ -144,6 +178,7 @@ export default function OrganizationSettings() {
                   type="text"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  placeholder="Phone number"
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none"
                 />
               </div>
@@ -153,6 +188,7 @@ export default function OrganizationSettings() {
                   type="text"
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
+                  placeholder="Street address, city, state, postal code"
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none"
                 />
               </div>
@@ -160,7 +196,7 @@ export default function OrganizationSettings() {
                 <label className="block text-stone-700 font-semibold mb-1">GSTIN Number</label>
                 <input
                   type="text"
-                  placeholder="36AABCU9603R1ZM"
+                  placeholder="e.g. 36AABCU9603R1ZM"
                   value={form.gstin}
                   onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })}
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none"
@@ -170,7 +206,7 @@ export default function OrganizationSettings() {
                 <label className="block text-stone-700 font-semibold mb-1">FSSAI License Registration</label>
                 <input
                   type="text"
-                  placeholder="13621014000342"
+                  placeholder="e.g. 13621014000342"
                   value={form.fssai_lic}
                   onChange={(e) => setForm({ ...form, fssai_lic: e.target.value })}
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl font-mono focus:ring-2 focus:ring-amber-500 focus:outline-none"
@@ -191,6 +227,7 @@ export default function OrganizationSettings() {
                   type="text"
                   value={form.app_title}
                   onChange={(e) => setForm({ ...form, app_title: e.target.value })}
+                  placeholder="App brand title"
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none"
                 />
               </div>
@@ -234,6 +271,7 @@ export default function OrganizationSettings() {
                   type="text"
                   value={form.receipt_header}
                   onChange={(e) => setForm({ ...form, receipt_header: e.target.value })}
+                  placeholder="Receipt header greeting"
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none"
                 />
               </div>
@@ -243,6 +281,7 @@ export default function OrganizationSettings() {
                   type="text"
                   value={form.receipt_footer}
                   onChange={(e) => setForm({ ...form, receipt_footer: e.target.value })}
+                  placeholder="Receipt footer note"
                   className="w-full px-3 py-2 border border-stone-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:outline-none"
                 />
               </div>
@@ -257,67 +296,62 @@ export default function OrganizationSettings() {
               <span className="font-bold text-stone-700 flex items-center gap-1.5">
                 <Receipt size={16} /> Thermal Receipt Preview
               </span>
-              <span className="text-[10px] text-stone-400">80mm Paper</span>
+              <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">SAMPLE PREVIEW</span>
             </div>
 
             {/* Paper simulation */}
             <div className="bg-white p-6 rounded-lg shadow-inner border border-stone-200 text-stone-800 space-y-3">
               <div className="text-center space-y-1">
-                <h3 className="text-base font-extrabold uppercase">{form.name}</h3>
-                <p className="text-[10px] text-stone-500 leading-tight">{form.address}</p>
-                <p className="text-[10px] text-stone-500">Ph: {form.phone}</p>
+                <p className="text-[9px] font-black tracking-widest text-amber-600 uppercase">*** SAMPLE PREVIEW ***</p>
+                <h3 className="text-base font-extrabold uppercase">{form.name || 'Store Name'}</h3>
+                {form.address && <p className="text-[10px] text-stone-500 leading-tight">{form.address}</p>}
+                {form.phone && <p className="text-[10px] text-stone-500">Ph: {form.phone}</p>}
                 {form.gstin && <p className="text-[10px] font-bold text-stone-700">GSTIN: {form.gstin}</p>}
                 {form.fssai_lic && <p className="text-[10px] text-stone-500">FSSAI: {form.fssai_lic}</p>}
-                <p className="text-[11px] font-semibold text-stone-600 pt-1 italic">{form.receipt_header}</p>
+                {form.receipt_header && <p className="text-[11px] font-semibold text-stone-600 pt-1 italic">{form.receipt_header}</p>}
               </div>
 
               <div className="border-t border-dashed border-stone-400 pt-2 space-y-1">
                 <div className="flex justify-between text-[11px]">
-                  <span>Order #1042</span>
-                  <span>Table 04</span>
+                  <span>Sample Order</span>
+                  <span>Table 01</span>
                 </div>
                 <div className="flex justify-between text-[10px] text-stone-400">
-                  <span>Cashier: Ramesh K.</span>
-                  <span>14:30 IST</span>
+                  <span>Cashier: Staff</span>
+                  <span>Preview Time</span>
                 </div>
               </div>
 
               <div className="border-t border-dashed border-stone-400 pt-2 space-y-1.5 text-[11px]">
-                <div className="flex justify-between">
-                  <span>1x Butter Chicken (Full)</span>
-                  <span>₹420.00</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>3x Butter Naan</span>
-                  <span>₹180.00</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>1x Jeera Rice</span>
-                  <span>₹160.00</span>
-                </div>
+                {previewItems.map((item, idx) => (
+                  <div key={idx} className="flex justify-between">
+                    <span>{item.qty}x {item.name}</span>
+                    <span>₹{(item.price * item.qty).toFixed(2)}</span>
+                  </div>
+                ))}
               </div>
 
               <div className="border-t border-dashed border-stone-400 pt-2 space-y-1 text-[11px]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>₹760.00</span>
+                  <span>₹{subtotal.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-stone-500 text-[10px]">
                   <span>CGST (2.5%)</span>
-                  <span>₹19.00</span>
+                  <span>₹{cgst.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-stone-500 text-[10px]">
                   <span>SGST (2.5%)</span>
-                  <span>₹19.00</span>
+                  <span>₹{sgst.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-extrabold text-sm pt-1 border-t border-stone-200">
-                  <span>TOTAL PAID</span>
-                  <span>₹798.00</span>
+                  <span>PREVIEW TOTAL</span>
+                  <span>₹{total.toFixed(2)}</span>
                 </div>
               </div>
 
               <div className="border-t border-dashed border-stone-400 pt-3 text-center text-[10px] text-stone-500 italic">
-                {form.receipt_footer}
+                {form.receipt_footer || 'Thank you!'}
               </div>
             </div>
           </div>

@@ -9,13 +9,14 @@ export function getSocket() {
     throw new Error('VITE_SOCKET_URL or VITE_API_URL is required for admin realtime.');
   }
   if (!socketInstance) {
+    const transports = import.meta.env.DEV ? ['polling'] : ['polling', 'websocket'];
     socketInstance = io(`${SOCKET_URL}/admin`, {
       autoConnect: false,
       reconnection: true,
       reconnectionAttempts: Infinity,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-      transports: ['polling', 'websocket'],
+      transports,
     });
     socketInstance.joined_admin = false;
     socketInstance.on('admin_joined', () => {

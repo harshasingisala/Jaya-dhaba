@@ -5,8 +5,8 @@ from flask import Blueprint, g, jsonify, request
 from sqlalchemy import select, func
 from auth import require_role
 import db
-from models import Customer, LoyaltyLedger, ConsentLog
-from services import customer_engine, loyalty_engine
+from models import Customer, LoyaltyLedger, ConsentLog, Feedback, CustomerSegment
+from services import customer_engine, loyalty_engine, segment_engine
 from services.tier_engine import maybe_upgrade_tier
 from services.rfm_engine import compute_rfm
 
@@ -230,3 +230,111 @@ def merge():
             return jsonify({"success": False, "message": str(e)}), 409
         except Exception as e:
             return jsonify({"success": False, "message": str(e)}), 400
+
+
+@bp.post("/feedback")
+def submit_feedback():
+    """Submits order feedback rating and review comment."""
+    data = request.get_json(force=True) or {}
+    order_id = data.get("order_id")
+    rating = data.get("rating")
+    comment = data.get("comment", "").strip()
+
+    if not order_id or not rating or not (1 <= int(rating) <= 5):
+        return jsonify({"success": False, "message": "order_id and rating (1-5) required"}), 400
+
+    ctx = get_current_context()
+    with db.get_db() as session:
+        fb = Feedback(
+            tenant_id=ctx.tenant_id,
+            outlet_id=ctx.outlet_id,
+            order_id=int(order_id),
+            rating=int(rating),
+            comment=comment,
+        )
+        session.add(fb)
+        session.commit()
+        return jsonify({
+            "success": True,
+            "feedback": {
+                "id": fb.id,
+                "order_id": fb.order_id,
+                "rating": fb.rating,
+                "comment": fb.comment,
+                "created_at": fb.created_at.isoformat() if fb.created_at else None,
+            },
+            "alert_triggered": int(rating) <= 2,
+        }), 201
+
+
+@bp.get("/feedback")
+@require_role("staff")
+def list_feedback():
+    """Lists feedback entries and computes Net Promoter / satisfaction score."""
+    ctx = get_current_context()
+    limit = min(int(request.args.get("limit", 50)), 200)
+
+    with db.get_db() as session:
+        feedbacks = session.execute(
+            select(Feedback)
+            .where(Feedback.tenant_id == ctx.tenant_id)
+            .order_by(Feedback.created_at.desc())
+            .limit(limit)
+        ).scalars().all()
+
+        total = len(feedbacks)
+        avg_rating = round(sum(f.rating for f in feedbacks) / max(1, total), 2) if total else 5.0
+        promoters = sum(1 for f in feedbacks if f.rating in (4, 5))
+        detractors = sum(1 for f in feedbacks if f.rating in (1, 2))
+        nps = round(((promoters - detractors) / max(1, total)) * 100, 1) if total else 100.0
+
+        return jsonify({
+            "success": True,
+            "summary": {
+                "total_responses": total,
+                "average_rating": avg_rating,
+                "promoters_count": promoters,
+                "detractors_count": detractors,
+                "nps_score": nps,
+            },
+            "feedback": [
+                {
+                    "id": f.id,
+                    "order_id": f.order_id,
+                    "rating": f.rating,
+                    "comment": f.comment,
+                    "created_at": f.created_at.isoformat() if f.created_at else None,
+                }
+                for f in feedbacks
+            ],
+        }), 200
+
+
+@bp.get("/segments/summary")
+@require_role("staff")
+def get_segments_summary():
+    """Computes real-time cohort counts across standard customer segments."""
+    ctx = get_current_context()
+    with db.get_db() as session:
+        churn_count = segment_engine.count_segment(
+            session, tenant_id=ctx.tenant_id, filter_rules={"no_order_in_days": 30}
+        )
+        high_spenders = segment_engine.count_segment(
+            session, tenant_id=ctx.tenant_id, filter_rules={"min_spend_paise": 200000}
+        )
+        regulars = segment_engine.count_segment(
+            session, tenant_id=ctx.tenant_id, filter_rules={"min_orders": 3}
+        )
+        total_active = segment_engine.count_segment(
+            session, tenant_id=ctx.tenant_id, filter_rules={}
+        )
+
+        return jsonify({
+            "success": True,
+            "segments": [
+                {"key": "total_active", "label": "All Registered Guests", "count": total_active, "color": "indigo"},
+                {"key": "high_spenders", "label": "High Spenders (>₹2,000)", "count": high_spenders, "color": "emerald"},
+                {"key": "regulars", "label": "Frequent Regulars (3+ Orders)", "count": regulars, "color": "amber"},
+                {"key": "churn_risk", "label": "At Churn Risk (No visits 30d)", "count": churn_count, "color": "rose"},
+            ]
+        }), 200

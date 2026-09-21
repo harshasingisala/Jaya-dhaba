@@ -133,7 +133,10 @@ def init_security_middleware(app: Flask):
                 response.headers["Access-Control-Allow-Origin"] = origin
                 response.headers["Access-Control-Allow-Credentials"] = "true"
                 response.headers["Vary"] = "Origin"
-                response.headers["Access-Control-Allow-Headers"] = "Content-Type, X-CSRF-Token, Authorization, Idempotency-Key"
+                response.headers["Access-Control-Allow-Headers"] = (
+                    "Content-Type, X-CSRF-Token, Authorization, Idempotency-Key, "
+                    "X-Tenant-Id, X-Group-Id, X-Brand-Id, X-Outlet-Id, X-Staff-Token"
+                )
                 response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
         response.headers.pop("X-Powered-By", None)
         response.headers.pop("Server", None)

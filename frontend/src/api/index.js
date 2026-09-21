@@ -1548,6 +1548,13 @@ const api = {
   getFeatureFlags: async () => request('/api/v1/saas/feature-flags'),
   setFeatureFlag: async (flagKey, isEnabled) => request('/api/v1/saas/feature-flags', { method: 'POST', body: JSON.stringify({ flag_key: flagKey, is_enabled: isEnabled }) }),
 
+  // Organization & Hierarchy Settings
+  getAuthHierarchy: async () => request('/v1/auth/hierarchy'),
+  getOrganizationSettings: async () => request('/v1/enterprise/organization'),
+  updateOrganizationSettings: async (data) => request('/v1/enterprise/organization', { method: 'PUT', body: JSON.stringify(data) }),
+  getSettings: async () => request('/v1/enterprise/organization'),
+  updateSettings: async (data) => request('/v1/enterprise/organization', { method: 'PUT', body: JSON.stringify(data) }),
+
   getSupabase: async () => {
     const { requireSupabase } = await import('../supabaseClient.js');
     return requireSupabase();
