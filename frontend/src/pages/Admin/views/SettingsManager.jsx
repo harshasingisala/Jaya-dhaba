@@ -3,11 +3,11 @@ import api from '../../../api/index';
 import { Save, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 
 const DEFAULT_SETTINGS = {
-  name: 'Jaya Dhaba',
-  tagline: 'Heritage Restored. Flavor Perfected.',
-  contact: '+917386185821',
-  address: 'East Marredpally, Secunderabad, Telangana 500026',
-  hours: '11:00 AM - 11:00 PM',
+  name: '',
+  tagline: '',
+  contact: '',
+  address: '',
+  hours: '',
   upi_id: '',
   taxRate: 5,
   status: 'open',

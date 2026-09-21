@@ -111,3 +111,31 @@ def list_tiers():
                 for t in tiers
             ],
         }), 200
+
+
+@bp.get("/ledger")
+@require_role("staff")
+def get_ledger():
+    with db.get_db() as session:
+        from models import LoyaltyLedger
+        entries = session.execute(
+            select(LoyaltyLedger)
+            .where(LoyaltyLedger.tenant_id == get_current_context().tenant_id)
+            .order_by(LoyaltyLedger.created_at.desc())
+            .limit(200)
+        ).scalars().all()
+        return jsonify({
+            "success": True,
+            "data": [
+                {
+                    "id": str(e.id),
+                    "customer_id": str(e.customer_id),
+                    "delta": e.delta,
+                    "balance_after": e.balance_after,
+                    "reason": e.reason,
+                    "created_at": e.created_at.isoformat() if e.created_at else None,
+                }
+                for e in entries
+            ]
+        }), 200
+
