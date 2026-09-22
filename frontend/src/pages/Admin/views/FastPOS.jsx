@@ -2665,6 +2665,7 @@ export default function FastPOS() {
         <PinEntryPad
           onAuthenticated={(staff) => {
             setPinPadOpen(false);
+            if (staff?.name) setWaiterName(staff.name);
             toast(`Authenticated as ${staff.name} (${staff.role_title || 'Staff'})`, 'success');
           }}
           onCancel={() => setPinPadOpen(false)}

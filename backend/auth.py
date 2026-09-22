@@ -210,13 +210,28 @@ def optional_user():
         try:
             import jwt
             decoded = jwt.decode(staff_token, current_app.config["JWT_SECRET_KEY"], algorithms=["HS256"])
-            g.current_staff = {
-                "id": decoded.get("sub"), # User ID
-                "employee_profile_id": decoded.get("employee_profile_id"),
-                "name": decoded.get("name"),
-                "role": decoded.get("role"),
-                "permissions": decoded.get("permissions", []),
-            }
+            token_tenant = decoded.get("tenant_id")
+            token_outlet = decoded.get("outlet_id")
+            user_tenant = g.current_user.get("tenant_id")
+            active_outlet = request.headers.get("X-Outlet-Id") or g.current_user.get("outlet_id")
+            
+            # Cross-tenant and cross-outlet rejection
+            if token_tenant and user_tenant and str(token_tenant) != str(user_tenant):
+                import logging
+                logging.warning(f"Cross-tenant staff token rejected: {token_tenant} vs {user_tenant}")
+            elif token_outlet and active_outlet and str(token_outlet) != str(active_outlet):
+                import logging
+                logging.warning(f"Cross-outlet staff token rejected: {token_outlet} vs {active_outlet}")
+            else:
+                g.current_staff = {
+                    "id": decoded.get("sub"), # User ID
+                    "employee_profile_id": decoded.get("employee_profile_id"),
+                    "name": decoded.get("name"),
+                    "role": decoded.get("role"),
+                    "permissions": decoded.get("permissions", []),
+                    "tenant_id": token_tenant,
+                    "outlet_id": token_outlet,
+                }
         except Exception as e:
             import logging
             logging.error(f"Failed to decode staff token: {e}")

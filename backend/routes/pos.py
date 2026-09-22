@@ -264,10 +264,18 @@ def open_shift():
             }), 409
 
         user_id = None
-        try:
-            user_id = uuid.UUID(g.current_user["id"])
-        except Exception:
-            pass
+        current_staff = getattr(g, "current_staff", None)
+        if current_staff:
+            opened_by_name = current_staff.get("name") or opened_by_name
+            try:
+                user_id = uuid.UUID(current_staff["id"])
+            except Exception:
+                pass
+        else:
+            try:
+                user_id = uuid.UUID(g.current_user["id"])
+            except Exception:
+                pass
 
         shift = Shift(
             user_id=user_id,
@@ -343,11 +351,17 @@ def close_shift():
         session.commit()
         session.refresh(shift)
 
-        audit(session, "pos.shift_close", "shift", shift.id, {
+        current_staff = getattr(g, "current_staff", None)
+        closed_by_name = current_staff.get("name") if current_staff else (g.current_user.get("email") or "Cashier")
+        audit_payload = {
             "declared": declared_cash,
             "expected": expected_cash,
-            "variance": variance
-        })
+            "variance": variance,
+            "closed_by": closed_by_name,
+        }
+        if current_staff:
+            audit_payload["staff_id"] = current_staff["id"]
+        audit(session, "pos.shift_close", "shift", shift.id, audit_payload)
 
         return jsonify({
             "success": True,
@@ -406,10 +420,19 @@ def record_cash_movement():
             return jsonify({"success": False, "message": err_msg}), 403
 
         user_id = None
-        try:
-            user_id = uuid.UUID(g.current_user["id"])
-        except Exception:
-            pass
+        current_staff = getattr(g, "current_staff", None)
+        if current_staff:
+            created_by_name = current_staff.get("name")
+            try:
+                user_id = uuid.UUID(current_staff["id"])
+            except Exception:
+                pass
+        else:
+            created_by_name = g.current_user.get("email") or "Staff"
+            try:
+                user_id = uuid.UUID(g.current_user["id"])
+            except Exception:
+                pass
 
         movement = CashMovement(
             shift_id=shift.id,
@@ -417,7 +440,7 @@ def record_cash_movement():
             type=movement_type,
             reason=reason,
             created_by=user_id,
-            created_by_name=g.current_user.get("email") or "Staff",
+            created_by_name=created_by_name,
             authorized_by_name=auth_name or user_role.title(),
         )
         session.add(movement)

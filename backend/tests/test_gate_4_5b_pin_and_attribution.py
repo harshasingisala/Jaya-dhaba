@@ -240,3 +240,172 @@ def test_rate_limiting_pin(client, setup_4_5b_data, app):
         assert resp.status_code == 429 # Rate limited
     finally:
         app.config["TESTING"] = original_testing
+
+def test_cross_tenant_token_rejection(client, setup_4_5b_data, app):
+    """Test that a staff token issued for Tenant A is rejected when used under Tenant B context."""
+    from models import MenuCategory, MenuItem
+    data = setup_4_5b_data
+    
+    with app.app_context():
+        # Create second tenant and user
+        with get_db() as session:
+            tenant2 = Tenant(name="Tenant 2", subdomain="tenant2")
+            session.add(tenant2)
+            session.flush()
+            outlet_t2 = Outlet(tenant_id=tenant2.id, name="Outlet T2", code="OT2")
+            session.add(outlet_t2)
+            session.flush()
+            user2 = User(tenant_id=tenant2.id, outlet_id=outlet_t2.id, email="staff_t2@test.com", password_hash=hash_password("pw"), role="staff")
+            session.add(user2)
+            session.flush()
+            cat = MenuCategory(tenant_id=tenant2.id, outlet_id=outlet_t2.id, name="Mains T2")
+            session.add(cat)
+            session.flush()
+            item = MenuItem(tenant_id=tenant2.id, outlet_id=outlet_t2.id, category_id=cat.id, name="T2 Burger", price=120)
+            session.add(item)
+            session.commit()
+            t2_id = str(tenant2.id)
+            t2_outlet_id = str(outlet_t2.id)
+            t2_user_id = str(user2.id)
+            t2_item_id = str(item.id)
+
+    # 1. Obtain staff token for Tenant 1
+    with app.app_context():
+        device_token1 = create_access_token(identity=data["user_id"], additional_claims={"jti": str(uuid.uuid4())})
+    headers1 = {
+        "Authorization": f"Bearer {device_token1}",
+        "X-Tenant-Id": data["tenant_id"],
+        "X-Outlet-Id": data["outlet1_id"]
+    }
+    headers1.update(csrf_headers(client))
+    resp = client.post("/api/pos/auth/pin", json={"employee_code": "E001", "pin": "1234"}, headers=headers1)
+    assert resp.status_code == 200
+    tenant1_staff_token = resp.get_json()["staff_token"]
+
+    # 2. Attempt to use Tenant 1 staff token under Tenant 2 request context
+    with app.app_context():
+        device_token2 = create_access_token(identity=t2_user_id, additional_claims={"jti": str(uuid.uuid4())})
+    headers2 = {
+        "Authorization": f"Bearer {device_token2}",
+        "X-Tenant-Id": t2_id,
+        "X-Outlet-Id": t2_outlet_id,
+        "X-Staff-Token": tenant1_staff_token
+    }
+    headers2.update(csrf_headers(client))
+
+    resp2 = client.post("/api/pos/orders", json={
+        "items": [{"menu_item_id": t2_item_id, "qty": 1}],
+        "payment_method": "unpaid",
+        "channel": "dine_in"
+    }, headers=headers2)
+    assert resp2.status_code == 201
+    order_id = resp2.get_json()["order"]["id"]
+
+    # In DB: the order must NOT be attributed to Tenant 1's staff!
+    with app.app_context():
+        from request_context import system_context
+        with system_context():
+            with get_db() as session:
+                order = session.get(Order, uuid.UUID(order_id))
+                # It should be attributed to user2, NOT data["user_id"] or "Staff One"
+                assert str(order.cashier_id) != data["user_id"]
+                assert order.cashier_name != "Staff One"
+
+def test_cross_outlet_token_rejection(client, setup_4_5b_data, app):
+    """Test that a staff token issued specifically for Outlet 1 is rejected when making requests to Outlet 2."""
+    from models import MenuCategory, MenuItem
+    data = setup_4_5b_data
+    
+    with app.app_context():
+        with get_db() as session:
+            cat = MenuCategory(tenant_id=uuid.UUID(data["tenant_id"]), outlet_id=uuid.UUID(data["outlet2_id"]), name="Mains O2")
+            session.add(cat)
+            session.flush()
+            item = MenuItem(tenant_id=uuid.UUID(data["tenant_id"]), outlet_id=uuid.UUID(data["outlet2_id"]), category_id=cat.id, name="O2 Dish", price=80)
+            session.add(item)
+            session.commit()
+            o2_item_id = str(item.id)
+
+    # 1. Staff token minted for Outlet 1
+    with app.app_context():
+        device_token = create_access_token(identity=data["user_id"], additional_claims={"jti": str(uuid.uuid4())})
+    headers = {
+        "Authorization": f"Bearer {device_token}",
+        "X-Tenant-Id": data["tenant_id"],
+        "X-Outlet-Id": data["outlet1_id"]
+    }
+    headers.update(csrf_headers(client))
+    resp = client.post("/api/pos/auth/pin", json={"employee_code": "E001", "pin": "1234"}, headers=headers)
+    assert resp.status_code == 200
+    outlet1_staff_token = resp.get_json()["staff_token"]
+
+    # 2. Use Outlet 1 staff token on Outlet 2 request
+    headers["X-Outlet-Id"] = data["outlet2_id"]
+    headers["X-Staff-Token"] = outlet1_staff_token
+
+    resp2 = client.post("/api/pos/orders", json={
+        "items": [{"menu_item_id": o2_item_id, "qty": 1}],
+        "payment_method": "unpaid",
+        "channel": "dine_in"
+    }, headers=headers)
+    assert resp2.status_code == 201
+    order_id = resp2.get_json()["order"]["id"]
+
+    # In DB: cross-outlet staff token was rejected by auth.py, so order cashier_name is fallback, not "Staff One"
+    with app.app_context():
+        from request_context import system_context
+        with system_context():
+            with get_db() as session:
+                order = session.get(Order, uuid.UUID(order_id))
+                assert order.cashier_name != "Staff One"
+
+def test_shift_and_cash_movement_staff_attribution(client, setup_4_5b_data, app):
+    """Test that open_shift, cash_movement, and close_shift properly attribute active staff."""
+    from models import Shift, CashMovement
+    data = setup_4_5b_data
+
+    with app.app_context():
+        device_token = create_access_token(identity=data["user_id"], additional_claims={"jti": str(uuid.uuid4())})
+    headers = {
+        "Authorization": f"Bearer {device_token}",
+        "X-Tenant-Id": data["tenant_id"],
+        "X-Outlet-Id": data["outlet1_id"]
+    }
+    headers.update(csrf_headers(client))
+
+    # Obtain staff token
+    resp = client.post("/api/pos/auth/pin", json={"employee_code": "E001", "pin": "1234"}, headers=headers)
+    assert resp.status_code == 200
+    headers["X-Staff-Token"] = resp.get_json()["staff_token"]
+
+    # Open Shift
+    resp_open = client.post("/api/pos/shifts/open", json={
+        "opening_cash": 1500,
+        "notes": "Morning Shift"
+    }, headers=headers)
+    assert resp_open.status_code == 201
+    shift_id = resp_open.get_json()["shift"]["id"]
+
+    # Cash Addition
+    resp_cash = client.post("/api/pos/shifts/cash-movement", json={
+        "type": "ADDITION",
+        "amount": 500,
+        "reason": "Replenish coin change"
+    }, headers=headers)
+    assert resp_cash.status_code == 201
+
+    # Verify shift and cash movement attribution in DB
+    with app.app_context():
+        from request_context import system_context
+        with system_context():
+            with get_db() as session:
+                shift = session.get(Shift, uuid.UUID(shift_id))
+                assert shift.opened_by_name == "Staff One"
+                assert str(shift.user_id) == data["user_id"]
+
+                movements = session.query(CashMovement).filter_by(shift_id=uuid.UUID(shift_id)).all()
+                addition_mov = next((m for m in movements if m.type == "ADDITION"), None)
+                assert addition_mov is not None
+                assert addition_mov.created_by_name == "Staff One"
+                assert str(addition_mov.created_by) == data["user_id"]
+

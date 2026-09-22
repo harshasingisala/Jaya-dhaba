@@ -180,6 +180,7 @@ export const EnterpriseProvider = ({ children }) => {
       setScopeLevel('outlet');
       setEpoch(e => e + 1);
       localStorage.setItem(LOCAL_STORAGE_KEY, outlet.id);
+      window.dispatchEvent(new CustomEvent('jaya:outlet-changed', { detail: { outletId: outlet.id } }));
     }
   };
 
@@ -192,6 +193,7 @@ export const EnterpriseProvider = ({ children }) => {
     setEpoch(e => e + 1);
     localStorage.removeItem(LOCAL_STORAGE_KEY);
     window.__JAYA_ACTIVE_CONTEXT__ = null;
+    window.dispatchEvent(new CustomEvent('jaya:outlet-changed', { detail: { outletId: null } }));
   };
 
   // Sync to global for api.js interceptor
