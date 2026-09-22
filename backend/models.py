@@ -1426,6 +1426,44 @@ class ChatLog(Base, TenantScopedMixin):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
 
+class CustomerEscalation(Base, OutletScopedMixin):
+    __tablename__ = "customer_escalations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    session_id: Mapped[str] = mapped_column(String(120), index=True)
+    table_no: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    customer_phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    customer_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    reason: Mapped[str] = mapped_column(String(255), default="Staff assistance requested via Jaya Chatbot")
+    customer_message: Mapped[str] = mapped_column(Text)
+    bot_reply: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default="pending")  # pending, acknowledged, resolved
+    resolution_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    resolved_by: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    resolved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "session_id": self.session_id,
+            "table_no": self.table_no,
+            "customer_phone": self.customer_phone,
+            "customer_name": self.customer_name,
+            "reason": self.reason,
+            "customer_message": self.customer_message,
+            "bot_reply": self.bot_reply,
+            "status": self.status,
+            "resolution_notes": self.resolution_notes,
+            "resolved_by": str(self.resolved_by) if self.resolved_by else None,
+            "resolved_at": self.resolved_at.isoformat() if self.resolved_at else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "outlet_id": str(self.outlet_id) if self.outlet_id else None,
+            "tenant_id": str(self.tenant_id) if self.tenant_id else None,
+        }
+
+
+
 class DailyClosure(Base, OutletScopedMixin):
     __tablename__ = "daily_closures"
 

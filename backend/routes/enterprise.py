@@ -25,6 +25,7 @@ from models import (
     FranchiseRoyaltyLedger,
     Brand,
     Order,
+    CustomerEscalation,
 )
 from services.multi_outlet_command_service import MultiOutletCommandService
 from services.enterprise_financial_service import EnterpriseFinancialService
@@ -283,6 +284,24 @@ def get_operational_alerts():
                 "created_at": h.created_at.isoformat() if h.created_at else None,
                 "entity_id": str(h.id),
             })
+
+        # 5. Customer Chat Escalations (CRITICAL)
+        escalations = db.execute(
+            select(CustomerEscalation).where(
+                and_(CustomerEscalation.outlet_id == outlet_id, CustomerEscalation.status == "pending")
+            ).order_by(CustomerEscalation.created_at.desc())
+        ).scalars().all()
+        for esc in escalations:
+            alerts.append({
+                "id": f"escalation-{esc.id}",
+                "type": "CHAT_ESCALATION",
+                "severity": "critical",
+                "title": f"Customer Assistance Required: {esc.table_no or 'Online Customer'}",
+                "description": esc.customer_message[:150],
+                "created_at": esc.created_at.isoformat() if esc.created_at else None,
+                "entity_id": str(esc.id),
+            })
+
 
         return jsonify({
             "alerts": alerts,

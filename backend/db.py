@@ -779,6 +779,41 @@ def _ensure_sqlite_compatibility():
             ON CONFLICT(id) DO NOTHING
         """))
 
+        # Kitchen Stations column defense
+        ks_cols = [row[1] for row in conn.execute(text("PRAGMA table_info(kitchen_stations)")).fetchall()]
+        if ks_cols:
+            if "station_type" not in ks_cols:
+                conn.execute(text("ALTER TABLE kitchen_stations ADD COLUMN station_type VARCHAR(30) NOT NULL DEFAULT 'preparation'"))
+            if "printer_ip" not in ks_cols:
+                conn.execute(text("ALTER TABLE kitchen_stations ADD COLUMN printer_ip VARCHAR(60)"))
+            if "assigned_categories" not in ks_cols:
+                conn.execute(text("ALTER TABLE kitchen_stations ADD COLUMN assigned_categories JSON DEFAULT '[]'"))
+
+        # Customer Escalations table
+        conn.execute(text("""
+            CREATE TABLE IF NOT EXISTS customer_escalations (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                session_id VARCHAR(120) NOT NULL,
+                table_no VARCHAR(30),
+                customer_phone VARCHAR(30),
+                customer_name VARCHAR(100),
+                reason VARCHAR(255) NOT NULL DEFAULT 'Staff assistance requested via Jaya Chatbot',
+                customer_message TEXT NOT NULL,
+                bot_reply TEXT,
+                status VARCHAR(30) NOT NULL DEFAULT 'pending',
+                resolution_notes TEXT,
+                resolved_by CHAR(32) REFERENCES users(id) ON DELETE SET NULL,
+                resolved_at DATETIME,
+                created_at DATETIME NOT NULL,
+                outlet_id CHAR(32) REFERENCES outlets(id) ON DELETE CASCADE,
+                tenant_id CHAR(32) REFERENCES tenants(id) ON DELETE CASCADE
+            )
+        """))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_customer_escalations_session ON customer_escalations(session_id)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_customer_escalations_status ON customer_escalations(status)"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS idx_customer_escalations_outlet ON customer_escalations(outlet_id)"))
+
+
 
 def seed_db():
     with get_db() as db:
