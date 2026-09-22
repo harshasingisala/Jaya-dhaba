@@ -24,6 +24,8 @@ from database import get_db
 from models import MenuItem, MenuCategory, SiteSetting, DEFAULT_TENANT_ID, DEFAULT_OUTLET_ID
 from services.jaya_prompt import build_jaya_prompt, strip_alert_marker, STAFF_ALERT_MARKER
 from services.chat_escalation_service import notify_staff
+from services.conversational_cart_service import check_allergy_inquiry, extract_cart_intents
+
 
 logger = logging.getLogger(__name__)
 
@@ -204,6 +206,13 @@ def generate_jaya_response(
 
     visible_text, should_alert = strip_alert_marker(raw_response)
 
+    if check_allergy_inquiry(message):
+        allergy_note = "\n\n(Important allergy note: For allergy safety, please speak directly with our counter staff or call +91 73861 85823 to confirm exact ingredients.)"
+        if "+91 73861 85823" not in visible_text:
+            visible_text += allergy_note
+
+    cart_actions = extract_cart_intents(message, tenant_id, outlet_id)
+
     if should_alert:
         notify_staff(
             session_id=session_id,
@@ -218,9 +227,11 @@ def generate_jaya_response(
     return {
         "reply": visible_text,
         "should_alert": should_alert,
+        "cart_actions": cart_actions,
         "session_id": session_id,
         "success": True,
     }
+
 
 
 def stream_jaya_response(
@@ -276,8 +287,17 @@ def stream_jaya_response(
         words = re.split(r"(\s+)", fallback_full)
         stream_chunks = [w for w in words if w]
 
+    cart_actions = extract_cart_intents(message, tenant_id, outlet_id)
+    if cart_actions:
+        yield f"data: {json.dumps({'cart_actions': cart_actions})}\n\n"
+
+    if check_allergy_inquiry(message):
+        allergy_note = "\n\n(Important allergy note: For allergy safety, please speak directly with our counter staff or call +91 73861 85823 to confirm exact ingredients.)"
+        stream_chunks.append(allergy_note)
+
     # First-chunk accumulation and alert marker stripping pipeline
     accumulated = ""
+
     chunk_index = 0
     while chunk_index < len(stream_chunks):
         accumulated += stream_chunks[chunk_index]

@@ -194,3 +194,35 @@ def chat_status():
         "streaming_supported": True,
         "escalation_active": True,
     }), 200
+
+
+@bp.route("/chat/recommendations", methods=["GET"])
+def get_recommendations():
+    """Returns smart curated dish recommendations for conversational chips."""
+    from services.conversational_cart_service import get_smart_recommendations
+
+    is_veg_param = request.args.get("is_veg")
+    is_veg = None
+    if is_veg_param is not None:
+        is_veg = is_veg_param.lower() in {"true", "1", "yes"}
+
+    category = request.args.get("category")
+    limit = int(request.args.get("limit", 4))
+
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    recommendations = get_smart_recommendations(
+        category_preference=category,
+        is_veg=is_veg,
+        tenant_id=tenant_id,
+        outlet_id=outlet_id,
+        limit=limit,
+    )
+    return jsonify({
+        "recommendations": recommendations,
+        "count": len(recommendations),
+        "success": True,
+    }), 200
+
