@@ -705,6 +705,7 @@ class Order(Base, OutletScopedMixin):
     change_returned: Mapped[int] = mapped_column(Integer, default=0)
     waiter_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     cashier_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    cashier_name: Mapped[str] = mapped_column(String(100), default="")
     waiter_name: Mapped[str] = mapped_column(String(100), default="")
     shift_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shifts.id"), nullable=True)
     brand_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("brands.id", ondelete="SET NULL"), nullable=True, index=True)
