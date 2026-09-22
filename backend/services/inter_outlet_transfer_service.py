@@ -140,24 +140,23 @@ class InterOutletTransferService:
 
         for item in transfer.items:
             mat_id_str = str(item.raw_material_id)
-            if mat_id_str in dispatch_map:
-                qty_to_dispatch = dispatch_map[mat_id_str]
-                item.dispatched_qty = qty_to_dispatch
+            qty_to_dispatch = dispatch_map.get(mat_id_str, item.requested_qty)
+            item.dispatched_qty = qty_to_dispatch
 
-                # Deduct stock at source outlet via deplete_raw_material_stock
-                deplete_raw_material_stock(
-                    session=session,
-                    tenant_id=transfer.tenant_id,
-                    outlet_id=transfer.source_outlet_id,
-                    raw_material_id=item.raw_material_id,
-                    quantity_to_deplete=qty_to_dispatch,
-                    unit=item.unit,
-                    transaction_type="TRANSFER_OUT",
-                    reference_type="INTER_OUTLET_TRANSFER",
-                    reference_id=f"{transfer.transfer_number}:{item.id}",
-                    actor_id=dispatched_by_id,
-                    reason=f"INTER_OUTLET_DISPATCH: {transfer.transfer_number}",
-                )
+            # Deduct stock at source outlet via deplete_raw_material_stock
+            deplete_raw_material_stock(
+                session=session,
+                tenant_id=transfer.tenant_id,
+                outlet_id=transfer.source_outlet_id,
+                raw_material_id=item.raw_material_id,
+                quantity_to_deplete=qty_to_dispatch,
+                unit=item.unit,
+                transaction_type="TRANSFER_OUT",
+                reference_type="INTER_OUTLET_TRANSFER",
+                reference_id=f"{transfer.transfer_number}:{item.id}",
+                actor_id=dispatched_by_id,
+                reason=f"INTER_OUTLET_DISPATCH: {transfer.transfer_number}",
+            )
 
         transfer.status = "dispatched"
         transfer.dispatched_at = datetime.now(timezone.utc)

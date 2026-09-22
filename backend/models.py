@@ -103,6 +103,10 @@ class Brand(Base):
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"), index=True)
     group_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("restaurant_groups.id", ondelete="SET NULL"), nullable=True, index=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
+    code: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, default="", server_default="")
+    cuisine_type: Mapped[Optional[str]] = mapped_column(String(80), nullable=True, default="", server_default="")
+    packaging_guidelines: Mapped[Optional[str]] = mapped_column(Text, nullable=True, default="", server_default="")
+    status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True, default="active", server_default="active")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
 
     tenant = relationship("Tenant", back_populates="brands")
@@ -115,6 +119,10 @@ class Brand(Base):
             "tenant_id": str(self.tenant_id),
             "group_id": str(self.group_id) if self.group_id else None,
             "name": self.name,
+            "code": self.code or (self.name[:3].upper() if self.name else ""),
+            "cuisine_type": self.cuisine_type or "",
+            "packaging_guidelines": self.packaging_guidelines or "",
+            "status": self.status,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
@@ -698,8 +706,9 @@ class Order(Base, OutletScopedMixin):
     waiter_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     cashier_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     waiter_name: Mapped[str] = mapped_column(String(100), default="")
-    cashier_name: Mapped[str] = mapped_column(String(100), default="")
     shift_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("shifts.id"), nullable=True)
+    brand_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid, ForeignKey("brands.id", ondelete="SET NULL"), nullable=True, index=True)
+    brand_name: Mapped[str] = mapped_column(String(100), default="")
     
     status_history: Mapped[list] = mapped_column(JSON, default=list)
     confirmed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -800,6 +809,8 @@ class Order(Base, OutletScopedMixin):
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
             "preparing_at": self.preparing_at.isoformat() if self.preparing_at else None,
             "served_at": self.served_at.isoformat() if self.served_at else None,
+            "brand_id": str(self.brand_id) if getattr(self, "brand_id", None) else None,
+            "brand_name": getattr(self, "brand_name", "") or "",
             "archived_at": self.archived_at.isoformat() if self.archived_at else None,
         }
 

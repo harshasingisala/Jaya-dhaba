@@ -8,7 +8,7 @@ import uuid
 from decimal import Decimal
 from datetime import datetime, timezone, timedelta
 from flask import Blueprint, jsonify, request
-from sqlalchemy import select, and_
+from sqlalchemy import select, and_, func
 from db import get_db
 
 from request_context import DEFAULT_TENANT_ID, DEFAULT_OUTLET_ID, get_current_context
@@ -23,6 +23,8 @@ from models import (
     RawMaterial,
     FranchiseAgreement,
     FranchiseRoyaltyLedger,
+    Brand,
+    Order,
 )
 from services.multi_outlet_command_service import MultiOutletCommandService
 from services.enterprise_financial_service import EnterpriseFinancialService
@@ -348,3 +350,100 @@ def update_organization_settings():
 
         db.commit()
         return jsonify({"status": "updated", "message": "Organization settings saved successfully."}), 200
+
+
+@enterprise_bp.route("/brands", methods=["GET"])
+def list_brands():
+    """Lists all brands / virtual brands operating under the enterprise."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+
+    with get_db() as db:
+        brands = db.execute(
+            select(Brand).where(Brand.tenant_id == tenant_id).order_by(Brand.created_at.asc())
+        ).scalars().all()
+
+        brand_list = []
+        for b in brands:
+            d = b.to_dict()
+            # Outlets producing for this brand
+            d["outlets_count"] = len(b.outlets) if b.outlets else 0
+            # Total orders placed for this brand
+            order_count = db.execute(
+                select(func.count(Order.id)).where(Order.brand_id == b.id)
+            ).scalar() or 0
+            d["total_orders"] = order_count
+            brand_list.append(d)
+
+        return jsonify({"brands": brand_list, "count": len(brand_list)}), 200
+
+
+@enterprise_bp.route("/brands", methods=["POST"])
+def create_brand():
+    """Creates a new brand or virtual / ghost kitchen concept."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    body = request.get_json(force=True) or {}
+
+    name = str(body.get("name") or "").strip()
+    if not name:
+        return jsonify({"success": False, "message": "Brand name is required"}), 400
+
+    code = str(body.get("code") or name[:3].upper()).strip()
+    cuisine_type = str(body.get("cuisine_type") or "").strip()
+    packaging_guidelines = str(body.get("packaging_guidelines") or "").strip()
+    group_id_raw = body.get("group_id")
+    group_id = uuid.UUID(str(group_id_raw)) if group_id_raw else None
+
+    with get_db() as db:
+        brand = Brand(
+            tenant_id=tenant_id,
+            group_id=group_id,
+            name=name,
+            code=code,
+            cuisine_type=cuisine_type,
+            packaging_guidelines=packaging_guidelines,
+            status="active"
+        )
+        db.add(brand)
+        db.commit()
+        db.refresh(brand)
+        return jsonify({"success": True, "brand": brand.to_dict()}), 201
+
+
+@enterprise_bp.route("/brands/<brand_id>/performance", methods=["GET"])
+def get_brand_performance(brand_id):
+    """Returns sales breakdown and channel distribution for a specific virtual brand."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    b_id = uuid.UUID(brand_id)
+
+    with get_db() as db:
+        brand = db.execute(
+            select(Brand).where(and_(Brand.id == b_id, Brand.tenant_id == tenant_id))
+        ).scalars().first()
+        if not brand:
+            return jsonify({"success": False, "message": "Brand not found"}), 404
+
+        orders = db.execute(
+            select(Order).where(and_(Order.brand_id == b_id, Order.tenant_id == tenant_id))
+        ).scalars().all()
+
+        total_orders = len(orders)
+        gross_sales = sum(o.subtotal or 0 for o in orders)
+        net_sales = sum(o.total or 0 for o in orders)
+
+        channel_counts = {}
+        for o in orders:
+            ch = o.channel or "dine_in"
+            channel_counts[ch] = channel_counts.get(ch, 0) + 1
+
+        return jsonify({
+            "brand": brand.to_dict(),
+            "metrics": {
+                "total_orders": total_orders,
+                "gross_sales": gross_sales,
+                "net_sales": net_sales,
+                "channel_distribution": channel_counts
+            }
+        }), 200

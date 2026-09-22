@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { 
   Building2, Store, Users, DollarSign, TrendingUp, TrendingDown, 
   Activity, AlertCircle, RefreshCcw, FileText, Plus, CheckCircle2, 
-  Calendar, CreditCard, ShieldAlert, Sparkles, Clock, X
+  Calendar, CreditCard, ShieldAlert, Sparkles, Clock, X, Layers
 } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import api from '../../../api';
@@ -12,7 +12,7 @@ const COLORS = ['#2b211e', '#d4af37', '#8b7355', '#a0522d', '#cd853f'];
 
 export default function EnterpriseCommandCenter() {
   const { activeContext } = useEnterprise();
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'franchise' | 'briefing'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'franchise' | 'brands' | 'briefing'
   
   // Overview Data
   const [data, setData] = useState(null);
@@ -43,6 +43,15 @@ export default function EnterpriseCommandCenter() {
   const [briefing, setBriefing] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [briefingLoading, setBriefingLoading] = useState(false);
+
+  // Virtual Brands Data (Phase 4.5D)
+  const [brands, setBrands] = useState([]);
+  const [brandsLoading, setBrandsLoading] = useState(false);
+  const [brandModalOpen, setBrandModalOpen] = useState(false);
+  const [brandName, setBrandName] = useState('');
+  const [brandCode, setBrandCode] = useState('');
+  const [brandCuisine, setBrandCuisine] = useState('');
+  const [brandPackaging, setBrandPackaging] = useState('');
 
   // Stale request protection
   const activeEpochRef = useRef(activeContext?.epoch);
@@ -131,11 +140,47 @@ export default function EnterpriseCommandCenter() {
     }
   };
 
+  // Load Virtual Brands when Brands tab is active
+  const loadBrandsData = async () => {
+    try {
+      setBrandsLoading(true);
+      const res = await (api.getBrands ? api.getBrands() : Promise.resolve({ brands: [] }));
+      setBrands(res?.brands || []);
+    } catch (err) {
+      console.error('Failed to load brands:', err);
+    } finally {
+      setBrandsLoading(false);
+    }
+  };
+
+  const handleCreateBrand = async (e) => {
+    e.preventDefault();
+    try {
+      await api.createBrand({
+        name: brandName,
+        code: brandCode,
+        cuisine_type: brandCuisine,
+        packaging_guidelines: brandPackaging,
+      });
+      setFeedback({ type: 'success', text: `Virtual brand "${brandName}" registered successfully.` });
+      setBrandModalOpen(false);
+      setBrandName('');
+      setBrandCode('');
+      setBrandCuisine('');
+      setBrandPackaging('');
+      loadBrandsData();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message || 'Failed to create virtual brand.' });
+    }
+  };
+
   useEffect(() => {
     if (activeTab === 'franchise') {
       loadFranchiseData();
     } else if (activeTab === 'briefing') {
       loadBriefingData();
+    } else if (activeTab === 'brands') {
+      loadBrandsData();
     }
   }, [activeTab, activeContext]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -294,6 +339,17 @@ export default function EnterpriseCommandCenter() {
           >
             <FileText size={14} />
             Franchise & Royalty
+          </button>
+          <button
+            onClick={() => setActiveTab('brands')}
+            className={`px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+              activeTab === 'brands'
+                ? 'bg-heritage-espresso text-white shadow-md'
+                : 'text-heritage-espresso/60 hover:text-heritage-espresso'
+            }`}
+          >
+            <Layers size={14} />
+            Virtual Brands
           </button>
           <button
             onClick={() => setActiveTab('briefing')}
@@ -700,6 +756,156 @@ export default function EnterpriseCommandCenter() {
                 ))
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: VIRTUAL BRANDS / GHOST KITCHENS */}
+      {activeTab === 'brands' && (
+        <div className="space-y-8 animate-fade-in">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-6 rounded-[2rem] border border-heritage-espresso/10">
+            <div>
+              <h3 className="text-xl font-bold text-heritage-espresso flex items-center gap-2">
+                <Layers className="text-amber-600" size={20} />
+                Virtual Brands & Ghost Kitchens
+              </h3>
+              <p className="text-xs text-heritage-espresso/60 mt-1">
+                Centrally deploy digital restaurant concepts across multi-outlet cloud infrastructure.
+              </p>
+            </div>
+            <button
+              onClick={() => setBrandModalOpen(true)}
+              className="px-5 py-2.5 bg-heritage-espresso text-white text-xs font-bold rounded-xl shadow-md hover:bg-heritage-espresso/90 flex items-center gap-2"
+            >
+              <Plus size={16} />
+              New Virtual Brand
+            </button>
+          </div>
+
+          {brandsLoading ? (
+            <div className="py-16 text-center text-heritage-espresso/50 animate-pulse">
+              Loading enterprise brand portfolio...
+            </div>
+          ) : brands.length === 0 ? (
+            <div className="bg-white rounded-[2rem] border border-heritage-espresso/10 p-16 text-center text-heritage-espresso/50">
+              <Layers size={48} className="mx-auto text-heritage-espresso/20 mb-3" />
+              <p className="font-bold text-base text-heritage-espresso">No Virtual Brands Created</p>
+              <p className="text-xs mt-1">Launch your first delivery-only or virtual concept to expand your menu footprint.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {brands.map((b) => (
+                <div key={b.id} className="bg-white rounded-[2rem] border border-heritage-espresso/10 p-6 hover:shadow-lg transition-all">
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-200 font-mono">
+                        {b.code || 'BRAND'}
+                      </span>
+                      <h4 className="font-bold text-lg text-heritage-espresso mt-2">{b.name}</h4>
+                    </div>
+                    <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-emerald-100 text-emerald-800">
+                      {b.status || 'Active'}
+                    </span>
+                  </div>
+
+                  <div className="space-y-2 text-xs text-gray-600 mb-4 border-t border-b border-gray-100 py-3">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Cuisine:</span>
+                      <span className="font-medium text-heritage-espresso">{b.cuisine_type || 'Multi-Cuisine'}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Operating Outlets:</span>
+                      <span className="font-bold text-heritage-espresso">{b.outlets_count || 0}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Orders Fulfilled:</span>
+                      <span className="font-bold text-heritage-espresso">{b.total_orders || 0}</span>
+                    </div>
+                  </div>
+
+                  {b.packaging_guidelines && (
+                    <div className="bg-stone-50 p-3 rounded-xl text-[11px] text-stone-600 italic">
+                      "{b.packaging_guidelines}"
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* MODAL: CREATE VIRTUAL BRAND */}
+      {brandModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-heritage-espresso/60 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-heritage-espresso/20">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-bold text-heritage-espresso">Register Virtual Brand</h3>
+              <button onClick={() => setBrandModalOpen(false)} className="text-gray-400 hover:text-gray-600">
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleCreateBrand} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-heritage-espresso/60 mb-1">Brand Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Biryani Junction"
+                  value={brandName}
+                  onChange={(e) => setBrandName(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium outline-none focus:border-heritage-espresso"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-heritage-espresso/60 mb-1">Code / Prefix</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. BJ"
+                    value={brandCode}
+                    onChange={(e) => setBrandCode(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium outline-none focus:border-heritage-espresso"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-heritage-espresso/60 mb-1">Cuisine Type</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Mughlai / Dum Biryani"
+                    value={brandCuisine}
+                    onChange={(e) => setBrandCuisine(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-medium outline-none focus:border-heritage-espresso"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-heritage-espresso/60 mb-1">Packaging Guidelines</label>
+                <textarea
+                  rows="2"
+                  placeholder="e.g. Tamper-evident kraft box with brand sticker #4"
+                  value={brandPackaging}
+                  onChange={(e) => setBrandPackaging(e.target.value)}
+                  className="w-full px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium outline-none focus:border-heritage-espresso"
+                ></textarea>
+              </div>
+              <div className="pt-4 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setBrandModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:text-gray-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-xl bg-heritage-espresso text-white text-xs font-bold shadow-md hover:bg-heritage-espresso/90"
+                >
+                  Create Concept
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

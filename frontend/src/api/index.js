@@ -1485,18 +1485,32 @@ const api = {
   createGoodsReceipt: async (data) => request('/api/procurement/goods-receipts', { method: 'POST', body: JSON.stringify(data) }),
   getGoodsReceipt: async (id) => request(`/api/procurement/goods-receipts/${id}`),
 
-  // Central Kitchen Batches
+  // Phase 4.5D: Multi-Brand & Virtual Brands
+  getBrands: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/enterprise/brands${qs ? `?${qs}` : ''}`);
+  },
+  createBrand: async (data) => request('/api/v1/enterprise/brands', { method: 'POST', body: JSON.stringify(data) }),
+  getBrandPerformance: async (brandId) => request(`/api/v1/enterprise/brands/${brandId}/performance`),
+
+  // Central Kitchen Facilities & Indents (Phase 4.5E)
+  listCKFacilities: async () => request('/api/v1/central-kitchen/facilities'),
+  registerCKFacility: async (data) => request('/api/v1/central-kitchen/facilities', { method: 'POST', body: JSON.stringify(data) }),
   listCKBatches: async (params = {}) => {
     const qs = new URLSearchParams(params).toString();
     return request(`/api/v1/central-kitchen/batches${qs ? `?${qs}` : ''}`);
   },
   createCKBatch: async (data) => request('/api/v1/central-kitchen/batches', { method: 'POST', body: JSON.stringify(data) }),
 
-  // Inter-Outlet Transfers
+  // Inter-Outlet Transfers & Indents
+  listTransfers: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/central-kitchen/transfers${qs ? `?${qs}` : ''}`);
+  },
   createTransferRequest: async (data) => request('/api/v1/central-kitchen/transfers', { method: 'POST', body: JSON.stringify(data) }),
   approveTransfer: async (id) => request(`/api/v1/central-kitchen/transfers/${id}/approve`, { method: 'POST' }),
-  dispatchTransfer: async (id) => request(`/api/v1/central-kitchen/transfers/${id}/dispatch`, { method: 'POST' }),
-  receiveTransfer: async (id, data) => request(`/api/v1/central-kitchen/transfers/${id}/receive`, { method: 'POST', body: JSON.stringify(data) }),
+  dispatchTransfer: async (id, data = {}) => request(`/api/v1/central-kitchen/transfers/${id}/dispatch`, { method: 'POST', body: JSON.stringify(data) }),
+  receiveTransfer: async (id, data = {}) => request(`/api/v1/central-kitchen/transfers/${id}/receive`, { method: 'POST', body: JSON.stringify(data) }),
 
   // Workforce Operations (Phase 4.5C & 4.5D)
   getWorkforceEmployees: async () => request('/api/v1/workforce/employees'),

@@ -205,9 +205,14 @@ def _ensure_saas_foundation_schema():
                 VALUES (:id, :tenant_id, 'Jaya Dhaba Hospitality', CURRENT_TIMESTAMP)
                 ON CONFLICT(id) DO NOTHING
             """), {"id": g_id, "tenant_id": t_id})
+            for col, dt in [("code", "VARCHAR(30) DEFAULT ''"), ("cuisine_type", "VARCHAR(80) DEFAULT ''"), ("packaging_guidelines", "TEXT DEFAULT ''"), ("status", "VARCHAR(20) DEFAULT 'active'")]:
+                try:
+                    conn.execute(text(f"ALTER TABLE brands ADD COLUMN {col} {dt}"))
+                except Exception:
+                    pass
             conn.execute(text("""
-                INSERT INTO brands (id, tenant_id, group_id, name, created_at)
-                VALUES (:id, :tenant_id, :group_id, 'Jaya Dhaba Heritage', CURRENT_TIMESTAMP)
+                INSERT INTO brands (id, tenant_id, group_id, name, code, created_at)
+                VALUES (:id, :tenant_id, :group_id, 'Jaya Dhaba Heritage', 'JDH', CURRENT_TIMESTAMP)
                 ON CONFLICT(id) DO NOTHING
             """), {"id": b_id, "tenant_id": t_id, "group_id": g_id})
             conn.execute(text("""

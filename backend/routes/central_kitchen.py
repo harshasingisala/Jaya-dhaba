@@ -7,7 +7,7 @@ from __future__ import annotations
 import uuid
 from decimal import Decimal
 from flask import Blueprint, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import select, and_
 from db import get_db
 
 from models import CentralKitchenFacility, CentralKitchenBatch, InterOutletTransfer
@@ -92,6 +92,16 @@ def create_transfer_request():
     source_id = uuid.UUID(body["source_outlet_id"])
     dest_id = uuid.UUID(body["destination_outlet_id"])
     items = body.get("items", [])
+    normalized_items = []
+    for item in items:
+        mat_id = item.get("raw_material_id") or item.get("material_id")
+        qty = item.get("requested_qty") if item.get("requested_qty") is not None else item.get("quantity", 1)
+        normalized_items.append({
+            "raw_material_id": mat_id,
+            "requested_qty": qty,
+            "unit": item.get("unit", "kg"),
+            "unit_cost": item.get("unit_cost", "0.00"),
+        })
     notes = body.get("notes", "")
 
     with get_db() as db:
@@ -100,7 +110,7 @@ def create_transfer_request():
             tenant_id=tenant_id,
             source_outlet_id=source_id,
             destination_outlet_id=dest_id,
-            items_data=items,
+            items_data=normalized_items,
             notes=notes,
         )
         db.commit()
@@ -149,3 +159,49 @@ def receive_transfer(transfer_id):
         )
         db.commit()
         return jsonify({"status": "received", "transfer": transfer.to_dict()}), 200
+
+
+@ck_bp.route("/facilities", methods=["GET"])
+def list_facilities():
+    """Lists Central Kitchen facilities for the tenant."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+
+    with get_db() as db:
+        facilities = db.execute(
+            select(CentralKitchenFacility).where(CentralKitchenFacility.tenant_id == tenant_id)
+        ).scalars().all()
+        return jsonify({"facilities": [f.to_dict() for f in facilities]}), 200
+
+
+@ck_bp.route("/transfers", methods=["GET"])
+def list_transfers():
+    """Lists inter-outlet transfers with optional status and outlet filters."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+
+    status = request.args.get("status")
+    source_outlet_id = request.args.get("source_outlet_id")
+    destination_outlet_id = request.args.get("destination_outlet_id")
+
+    with get_db() as db:
+        query = select(InterOutletTransfer).where(InterOutletTransfer.tenant_id == tenant_id)
+
+        if status:
+            query = query.where(InterOutletTransfer.status == status.lower())
+        if source_outlet_id:
+            try:
+                query = query.where(InterOutletTransfer.source_outlet_id == uuid.UUID(source_outlet_id))
+            except ValueError:
+                pass
+        if destination_outlet_id:
+            try:
+                query = query.where(InterOutletTransfer.destination_outlet_id == uuid.UUID(destination_outlet_id))
+            except ValueError:
+                pass
+
+        transfers = db.execute(
+            query.order_by(InterOutletTransfer.requested_at.desc())
+        ).scalars().all()
+
+        return jsonify({"transfers": [t.to_dict() for t in transfers]}), 200
