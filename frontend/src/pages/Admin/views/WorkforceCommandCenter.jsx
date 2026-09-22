@@ -19,19 +19,52 @@ import {
   Filter,
   Check,
   X,
-  UserCheck
+  UserCheck,
+  UserPlus,
+  PlayCircle,
+  Award
 } from 'lucide-react';
 import api from '../../../api';
 import { useToast } from '../../../components/Toast';
 
 export default function WorkforceCommandCenter() {
   const { show: toast } = useToast();
-  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'tasks' | 'checklists' | 'handover'
+  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'roster' | 'tasks' | 'checklists' | 'handover' | 'payroll'
   const [loading, setLoading] = useState(true);
 
   // Analytics & Staff Data
   const [analytics, setAnalytics] = useState(null);
   const [employees, setEmployees] = useState([]);
+
+  // Roster & Attendance State
+  const [rosters, setRosters] = useState([]);
+  const [attendance, setAttendance] = useState([]);
+  const [newRosterModalOpen, setNewRosterModalOpen] = useState(false);
+  const [rosterEmployeeId, setRosterEmployeeId] = useState('');
+  const [rosterDate, setRosterDate] = useState(new Date().toISOString().split('T')[0]);
+  const [rosterStartTime, setRosterStartTime] = useState('09:00:00');
+  const [rosterEndTime, setRosterEndTime] = useState('17:00:00');
+  const [rosterShiftType, setRosterShiftType] = useState('morning');
+
+  // Employee Registration State
+  const [newEmployeeModalOpen, setNewEmployeeModalOpen] = useState(false);
+  const [empFullName, setEmpFullName] = useState('');
+  const [empCode, setEmpCode] = useState('');
+  const [empRole, setEmpRole] = useState('Floor Captain');
+  const [empDept, setEmpDept] = useState('floor');
+  const [empType, setEmpType] = useState('full_time');
+  const [empSalary, setEmpSalary] = useState('25000');
+  const [empRate, setEmpRate] = useState('150');
+
+  // Payroll & Tips State
+  const [payrollRuns, setPayrollRuns] = useState([]);
+  const [tipPools, setTipPools] = useState([]);
+  const [newPayrollModalOpen, setNewPayrollModalOpen] = useState(false);
+  const [payrollMonth, setPayrollMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [newTipPoolModalOpen, setNewTipPoolModalOpen] = useState(false);
+  const [tipDate, setTipDate] = useState(new Date().toISOString().split('T')[0]);
+  const [tipTotal, setTipTotal] = useState('5000');
+  const [tipMethod, setTipMethod] = useState('equal_split');
 
   // Tasks State
   const [tasks, setTasks] = useState([]);
@@ -46,7 +79,7 @@ export default function WorkforceCommandCenter() {
   // Checklists State
   const [checklists, setChecklists] = useState([]);
   const [checklistRuns, setChecklistRuns] = useState([]);
-  const [activeRunModal, setActiveRunModal] = useState(null); // Checklist object to execute
+  const [activeRunModal, setActiveRunModal] = useState(null);
   const [runResponses, setRunResponses] = useState({});
   const [newChecklistModalOpen, setNewChecklistModalOpen] = useState(false);
   const [newClTitle, setNewClTitle] = useState('');
@@ -68,13 +101,17 @@ export default function WorkforceCommandCenter() {
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
-      const [anRes, empRes, tasksRes, clRes, runsRes, hoRes] = await Promise.all([
+      const [anRes, empRes, tasksRes, clRes, runsRes, hoRes, rosRes, attRes, payRes, tipRes] = await Promise.all([
         api.getWorkforceAnalytics().catch(() => null),
         api.getWorkforceEmployees().catch(() => ({ employees: [] })),
         api.getWorkforceTasks().catch(() => ({ tasks: [] })),
         api.getWorkforceChecklists().catch(() => ({ checklists: [] })),
         api.getChecklistRuns().catch(() => ({ checklist_runs: [] })),
-        api.getShiftHandovers().catch(() => ({ handovers: [] }))
+        api.getShiftHandovers().catch(() => ({ handovers: [] })),
+        api.getWorkforceRoster().catch(() => ({ rosters: [] })),
+        api.getWorkforceAttendance().catch(() => ({ attendance: [] })),
+        api.getWorkforcePayrollRuns().catch(() => ({ payroll_runs: [] })),
+        api.getWorkforceTipPools().catch(() => ({ tip_ledgers: [] }))
       ]);
 
       if (anRes) setAnalytics(anRes);
@@ -83,6 +120,10 @@ export default function WorkforceCommandCenter() {
       if (clRes?.checklists) setChecklists(clRes.checklists);
       if (runsRes?.checklist_runs) setChecklistRuns(runsRes.checklist_runs);
       if (hoRes?.handovers) setHandovers(hoRes.handovers);
+      if (rosRes?.rosters) setRosters(rosRes.rosters);
+      if (attRes?.attendance) setAttendance(attRes.attendance);
+      if (payRes?.payroll_runs) setPayrollRuns(payRes.payroll_runs);
+      if (tipRes?.tip_ledgers) setTipPools(tipRes.tip_ledgers);
     } catch (err) {
       console.error(err);
       toast('Failed to load workforce operations data', 'error');
@@ -94,6 +135,116 @@ export default function WorkforceCommandCenter() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Handle Employee Registration
+  const handleRegisterEmployee = async (e) => {
+    e.preventDefault();
+    if (!empFullName.trim()) {
+      toast('Employee name is required', 'error');
+      return;
+    }
+    try {
+      const res = await api.registerWorkforceEmployee({
+        full_name: empFullName.trim(),
+        employee_code: empCode.trim() || undefined,
+        role_title: empRole,
+        department: empDept,
+        employment_type: empType,
+        base_salary_monthly: empSalary,
+        hourly_rate: empRate
+      });
+      if (res?.employee) {
+        toast(`Registered employee: ${res.employee.full_name}`, 'success');
+        setNewEmployeeModalOpen(false);
+        setEmpFullName('');
+        setEmpCode('');
+        loadData();
+      }
+    } catch (err) {
+      toast(err.message || 'Failed to register employee', 'error');
+    }
+  };
+
+  // Handle Shift Rostering
+  const handleScheduleRoster = async (e) => {
+    e.preventDefault();
+    if (!rosterEmployeeId) {
+      toast('Select an employee to schedule', 'error');
+      return;
+    }
+    try {
+      const res = await api.scheduleWorkforceRoster({
+        employee_id: rosterEmployeeId,
+        roster_date: rosterDate,
+        start_time: rosterStartTime,
+        end_time: rosterEndTime,
+        shift_type: rosterShiftType
+      });
+      if (res?.roster) {
+        toast('Shift roster scheduled successfully', 'success');
+        setNewRosterModalOpen(false);
+        loadData();
+      }
+    } catch (err) {
+      toast(err.message || 'Failed to schedule roster', 'error');
+    }
+  };
+
+  // Handle Clock In
+  const handleClockIn = async (employeeId) => {
+    try {
+      await api.clockInWorkforce({ employee_id: employeeId });
+      toast('Staff member clocked in', 'success');
+      loadData();
+    } catch (err) {
+      toast(err.message || 'Clock-in failed', 'error');
+    }
+  };
+
+  // Handle Clock Out
+  const handleClockOut = async (attendanceId) => {
+    try {
+      await api.clockOutWorkforce({ attendance_id: attendanceId });
+      toast('Staff member clocked out', 'success');
+      loadData();
+    } catch (err) {
+      toast(err.message || 'Clock-out failed', 'error');
+    }
+  };
+
+  // Handle Monthly Payroll Execution
+  const handleExecutePayroll = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api.executeWorkforcePayroll({ payroll_month: payrollMonth });
+      if (res?.payroll_run) {
+        toast(`Payroll batch for ${payrollMonth} executed successfully`, 'success');
+        setNewPayrollModalOpen(false);
+        loadData();
+      }
+    } catch (err) {
+      toast(err.message || 'Failed to execute payroll', 'error');
+    }
+  };
+
+  // Handle Tip Pool Calculation
+  const handleCalculateTipPool = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api.calculateWorkforceTipPool({
+        date: tipDate,
+        total_tips: tipTotal,
+        method: tipMethod
+      });
+      if (res?.tip_ledger) {
+        toast(`Tip pool of ₹${tipTotal} calculated and distributed`, 'success');
+        setNewTipPoolModalOpen(false);
+        loadData();
+      }
+    } catch (err) {
+      toast(err.message || 'Failed to calculate tip pool', 'error');
+    }
+  };
 
   // Handle Task Creation
   const handleCreateTask = async (e) => {
@@ -169,7 +320,7 @@ export default function WorkforceCommandCenter() {
   // Handle Submit Checklist Run
   const handleSubmitChecklistRun = async () => {
     if (!activeRunModal || employees.length === 0) return;
-    const staffId = employees[0]?.id; // Default or active staff
+    const staffId = employees[0]?.id;
     try {
       await api.submitChecklistRun({
         checklist_id: activeRunModal.id,
@@ -246,19 +397,26 @@ export default function WorkforceCommandCenter() {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-widest bg-heritage-gold/10 text-heritage-gold border border-heritage-gold/20">
-              Phase 4.5 Workforce Suite
+              Phase 4.6 Workforce & Payroll
             </span>
-            <span className="text-xs text-heritage-espresso/50">• Shift Operations & Compliance</span>
+            <span className="text-xs text-heritage-espresso/50">• Shift Rosters, Clock-In & Payroll Automation</span>
           </div>
           <h1 className="text-2xl font-serif italic font-bold text-heritage-espresso mt-1">
             Workforce Command Center
           </h1>
           <p className="text-xs text-heritage-espresso/70 mt-0.5">
-            Operational tasks, standardized shift checklists, manager verified handovers & live staff analytics.
+            Shift scheduling, biometric/PIN attendance, operational tasks, checklists, handover & monthly payroll runs.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setNewEmployeeModalOpen(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-heritage-espresso text-heritage-gold text-xs font-bold hover:opacity-95 transition-opacity"
+          >
+            <UserPlus size={14} />
+            <span>Add Staff Profile</span>
+          </button>
           <button
             onClick={loadData}
             className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-heritage-stone/40 border border-heritage-espresso/10 text-xs font-bold text-heritage-espresso hover:bg-heritage-stone/60 transition-colors"
@@ -270,7 +428,7 @@ export default function WorkforceCommandCenter() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-heritage-espresso/10 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-heritage-espresso/10 pb-2">
         <button
           onClick={() => setActiveTab('analytics')}
           className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
@@ -281,6 +439,30 @@ export default function WorkforceCommandCenter() {
         >
           <TrendingUp size={14} />
           <span>Workforce Analytics</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('roster')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === 'roster'
+              ? 'bg-heritage-espresso text-heritage-gold shadow-xs'
+              : 'text-heritage-espresso/70 hover:bg-heritage-stone/40'
+          }`}
+        >
+          <Calendar size={14} />
+          <span>Shift Rosters & Attendance ({rosters.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('payroll')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            activeTab === 'payroll'
+              ? 'bg-heritage-espresso text-heritage-gold shadow-xs'
+              : 'text-heritage-espresso/70 hover:bg-heritage-stone/40'
+          }`}
+        >
+          <DollarSign size={14} />
+          <span>Payroll Runs & Tips ({payrollRuns.length})</span>
         </button>
 
         <button
@@ -331,7 +513,7 @@ export default function WorkforceCommandCenter() {
                 <Users size={16} className="text-heritage-gold" />
               </div>
               <div className="text-2xl font-serif font-bold text-heritage-espresso">
-                {analytics?.active_employees || 0}
+                {analytics?.active_employees || employees.length || 0}
               </div>
               <div className="text-[10px] text-emerald-600 font-bold mt-1">
                 {analytics?.clocked_in_count || 0} currently clocked in
@@ -457,11 +639,277 @@ export default function WorkforceCommandCenter() {
         </div>
       )}
 
-      {/* TAB 2: OPERATIONAL TASKS */}
+      {/* TAB 2: SHIFT ROSTERS & ATTENDANCE */}
+      {activeTab === 'roster' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-heritage-espresso">Shift Rosters & Live Attendance</h2>
+              <p className="text-xs text-heritage-espresso/60">Schedule station rosters and trigger PIN/biometric clock-ins.</p>
+            </div>
+            <button
+              onClick={() => setNewRosterModalOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-heritage-espresso text-heritage-gold text-xs font-bold shadow-sm hover:opacity-90 transition-opacity"
+            >
+              <Plus size={14} />
+              <span>Schedule Shift</span>
+            </button>
+          </div>
+
+          {/* Quick Staff Clock-In / Clock-Out Grid */}
+          <div className="bg-white p-6 rounded-2xl border border-heritage-espresso/10 shadow-xs">
+            <h3 className="font-bold text-sm text-heritage-espresso mb-3">Live Staff Presence & Clock-In Actions</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              {employees.map((emp) => {
+                const openAttendance = attendance.find(a => a.employee_id === emp.id && !a.clock_out_at);
+                const isClockedIn = !!openAttendance;
+                return (
+                  <div key={emp.id} className="p-4 rounded-xl border border-heritage-espresso/10 flex items-center justify-between bg-heritage-stone/10">
+                    <div>
+                      <div className="font-bold text-xs text-heritage-espresso">{emp.full_name}</div>
+                      <div className="text-[10px] text-heritage-espresso/60">{emp.role_title} • {emp.employee_code}</div>
+                      <div className="mt-1">
+                        {isClockedIn ? (
+                          <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                            Active since {new Date(openAttendance.clock_in_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        ) : (
+                          <span className="text-[9px] font-medium text-heritage-espresso/50">Off Shift</span>
+                        )}
+                      </div>
+                    </div>
+                    <div>
+                      {isClockedIn ? (
+                        <button
+                          onClick={() => handleClockOut(openAttendance.id)}
+                          className="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[10px] font-bold border border-red-200 transition-colors"
+                        >
+                          Clock Out
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleClockIn(emp.id)}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[10px] font-bold border border-emerald-200 transition-colors"
+                        >
+                          Clock In
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+              {employees.length === 0 && (
+                <div className="col-span-full py-8 text-center text-heritage-espresso/40 text-xs">
+                  No employees registered. Click "Add Staff Profile" above.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Scheduled Shift Rosters Table */}
+          <div className="bg-white p-6 rounded-2xl border border-heritage-espresso/10 shadow-xs">
+            <h3 className="font-bold text-sm text-heritage-espresso mb-3">Scheduled Shift Rosters</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-heritage-espresso/10 text-heritage-espresso/50 font-black uppercase tracking-wider text-[9px]">
+                    <th className="pb-3">Date</th>
+                    <th className="pb-3">Employee</th>
+                    <th className="pb-3">Shift Type</th>
+                    <th className="pb-3">Timings</th>
+                    <th className="pb-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-heritage-espresso/5">
+                  {rosters.map((r) => (
+                    <tr key={r.id} className="hover:bg-heritage-stone/20 transition-colors">
+                      <td className="py-3 font-mono font-bold text-heritage-espresso">{r.roster_date}</td>
+                      <td className="py-3 font-bold text-heritage-espresso">{r.employee_name || 'Staff Member'}</td>
+                      <td className="py-3">
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          {r.shift_type}
+                        </span>
+                      </td>
+                      <td className="py-3 font-mono text-heritage-espresso/70">{r.start_time} - {r.end_time}</td>
+                      <td className="py-3">
+                        <span className="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase bg-emerald-50 text-emerald-700">
+                          {r.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {rosters.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-heritage-espresso/40">
+                        No shifts scheduled. Click "Schedule Shift" to create weekly rosters.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Attendance Log Table */}
+          <div className="bg-white p-6 rounded-2xl border border-heritage-espresso/10 shadow-xs">
+            <h3 className="font-bold text-sm text-heritage-espresso mb-3">Attendance Audit Trail</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-heritage-espresso/10 text-heritage-espresso/50 font-black uppercase tracking-wider text-[9px]">
+                    <th className="pb-3">Staff Member</th>
+                    <th className="pb-3">Clock In</th>
+                    <th className="pb-3">Clock Out</th>
+                    <th className="pb-3">Total Hours</th>
+                    <th className="pb-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-heritage-espresso/5">
+                  {attendance.map((att) => (
+                    <tr key={att.id} className="hover:bg-heritage-stone/20 transition-colors">
+                      <td className="py-3 font-bold text-heritage-espresso">{att.employee_name || 'Staff Member'}</td>
+                      <td className="py-3 text-heritage-espresso/70">{att.clock_in_at ? new Date(att.clock_in_at).toLocaleString('en-IN') : '-'}</td>
+                      <td className="py-3 text-heritage-espresso/70">{att.clock_out_at ? new Date(att.clock_out_at).toLocaleString('en-IN') : 'Active Shift'}</td>
+                      <td className="py-3 font-mono font-bold text-heritage-espresso">{att.total_hours} hrs</td>
+                      <td className="py-3">
+                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-50 text-emerald-700">
+                          {att.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {attendance.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-heritage-espresso/40">
+                        No attendance logs recorded yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: PAYROLL & TIP POOLING */}
+      {activeTab === 'payroll' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-heritage-espresso">Automated Payroll & Tip Distribution</h2>
+              <p className="text-xs text-heritage-espresso/60">Execute monthly salary calculations, bonuses, deductions & daily tip pools.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setNewTipPoolModalOpen(true)}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-heritage-stone/40 border border-heritage-espresso/20 text-heritage-espresso text-xs font-bold hover:bg-heritage-stone/60 transition-colors"
+              >
+                <Award size={14} />
+                <span>Distribute Tip Pool</span>
+              </button>
+              <button
+                onClick={() => setNewPayrollModalOpen(true)}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-heritage-espresso text-heritage-gold text-xs font-bold shadow-sm hover:opacity-90 transition-opacity"
+              >
+                <PlayCircle size={14} />
+                <span>Execute Monthly Payroll</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Monthly Payroll Runs Table */}
+          <div className="bg-white p-6 rounded-2xl border border-heritage-espresso/10 shadow-xs">
+            <h3 className="font-bold text-sm text-heritage-espresso mb-3">Monthly Payroll Runs</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-heritage-espresso/10 text-heritage-espresso/50 font-black uppercase tracking-wider text-[9px]">
+                    <th className="pb-3">Payroll Month</th>
+                    <th className="pb-3">Processed At</th>
+                    <th className="pb-3">Staff Breakdown</th>
+                    <th className="pb-3">Total Gross</th>
+                    <th className="pb-3">Deductions</th>
+                    <th className="pb-3">Total Net Payout</th>
+                    <th className="pb-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-heritage-espresso/5">
+                  {payrollRuns.map((pr) => (
+                    <tr key={pr.id} className="hover:bg-heritage-stone/20 transition-colors">
+                      <td className="py-3 font-mono font-bold text-heritage-espresso">{pr.payroll_month}</td>
+                      <td className="py-3 text-heritage-espresso/70">{pr.processed_at ? new Date(pr.processed_at).toLocaleString('en-IN') : '-'}</td>
+                      <td className="py-3 text-heritage-espresso/80">{pr.items?.length || 0} employees</td>
+                      <td className="py-3 font-mono font-bold text-heritage-espresso">₹{(pr.total_gross || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 font-mono text-red-600">₹{(pr.total_deductions || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 font-mono font-bold text-emerald-700">₹{(pr.total_net || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3">
+                        <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          {pr.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {payrollRuns.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-heritage-espresso/40">
+                        No payroll runs executed yet. Click "Execute Monthly Payroll" to calculate staff payouts.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Tip Pool Distributions Table */}
+          <div className="bg-white p-6 rounded-2xl border border-heritage-espresso/10 shadow-xs">
+            <h3 className="font-bold text-sm text-heritage-espresso mb-3">Tip Pool Collections & Disbursements</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-heritage-espresso/10 text-heritage-espresso/50 font-black uppercase tracking-wider text-[9px]">
+                    <th className="pb-3">Distribution Date</th>
+                    <th className="pb-3">Method</th>
+                    <th className="pb-3">Total Tips Collected</th>
+                    <th className="pb-3">Staff Allocation Breakdown</th>
+                    <th className="pb-3">Payout Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-heritage-espresso/5">
+                  {tipPools.map((tp) => (
+                    <tr key={tp.id} className="hover:bg-heritage-stone/20 transition-colors">
+                      <td className="py-3 font-mono font-bold text-heritage-espresso">{tp.distribution_date}</td>
+                      <td className="py-3 capitalize text-heritage-espresso/70">{tp.distribution_method?.replace('_', ' ')}</td>
+                      <td className="py-3 font-mono font-bold text-heritage-gold">₹{(tp.total_tips_collected || 0).toLocaleString('en-IN')}</td>
+                      <td className="py-3 text-[11px] text-heritage-espresso/80">
+                        {Object.keys(tp.distribution_breakdown || {}).length} staff members credited
+                      </td>
+                      <td className="py-3">
+                        <span className="px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          {tp.payout_status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                  {tipPools.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-heritage-espresso/40">
+                        No tip distributions logged yet. Click "Distribute Tip Pool" to disburse tips.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: OPERATIONAL TASKS */}
       {activeTab === 'tasks' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between gap-4">
-            {/* Filter pills */}
             <div className="flex items-center gap-2">
               {['all', 'pending', 'in_progress', 'completed'].map((f) => (
                 <button
@@ -487,7 +935,6 @@ export default function WorkforceCommandCenter() {
             </button>
           </div>
 
-          {/* Tasks List */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredTasks.map((t) => (
               <div
@@ -548,7 +995,7 @@ export default function WorkforceCommandCenter() {
         </div>
       )}
 
-      {/* TAB 3: CHECKLISTS & HYGIENE */}
+      {/* TAB 5: CHECKLISTS & HYGIENE */}
       {activeTab === 'checklists' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -614,7 +1061,6 @@ export default function WorkforceCommandCenter() {
             )}
           </div>
 
-          {/* Recent Executions Log */}
           <div className="bg-white p-6 rounded-2xl border border-heritage-espresso/10 shadow-xs">
             <h3 className="font-bold text-sm text-heritage-espresso mb-3">Recent Execution Submissions</h3>
             <div className="divide-y divide-heritage-espresso/5 text-xs">
@@ -650,7 +1096,7 @@ export default function WorkforceCommandCenter() {
         </div>
       )}
 
-      {/* TAB 4: SHIFT HANDOVER */}
+      {/* TAB 6: SHIFT HANDOVER */}
       {activeTab === 'handover' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -717,6 +1163,334 @@ export default function WorkforceCommandCenter() {
                 No shift handovers logged yet.
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* REGISTER EMPLOYEE MODAL */}
+      {newEmployeeModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-heritage-espresso/10 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-heritage-espresso">Register Staff Profile</h3>
+              <button onClick={() => setNewEmployeeModalOpen(false)} className="text-heritage-espresso/40 hover:text-heritage-espresso">
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleRegisterEmployee} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-heritage-espresso block mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  value={empFullName}
+                  onChange={(e) => setEmpFullName(e.target.value)}
+                  placeholder="e.g. Ramesh Kumar"
+                  className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Employee Code</label>
+                  <input
+                    type="text"
+                    value={empCode}
+                    onChange={(e) => setEmpCode(e.target.value)}
+                    placeholder="Auto-generated if empty"
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Department</label>
+                  <select
+                    value={empDept}
+                    onChange={(e) => setEmpDept(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                  >
+                    <option value="floor">Floor Service</option>
+                    <option value="kitchen">Kitchen & Cook</option>
+                    <option value="bar">Beverages & Bar</option>
+                    <option value="cashier">Billing / POS</option>
+                    <option value="management">Management</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Designation / Role</label>
+                  <input
+                    type="text"
+                    value={empRole}
+                    onChange={(e) => setEmpRole(e.target.value)}
+                    placeholder="e.g. Senior Waiter"
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Employment Type</label>
+                  <select
+                    value={empType}
+                    onChange={(e) => setEmpType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                  >
+                    <option value="full_time">Full Time</option>
+                    <option value="part_time">Part Time</option>
+                    <option value="contract">Contractor</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Monthly Salary (₹)</label>
+                  <input
+                    type="number"
+                    value={empSalary}
+                    onChange={(e) => setEmpSalary(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Hourly Overtime Rate (₹)</label>
+                  <input
+                    type="number"
+                    value={empRate}
+                    onChange={(e) => setEmpRate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewEmployeeModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-heritage-espresso/20 text-heritage-espresso font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-heritage-espresso text-heritage-gold font-bold"
+                >
+                  Register Profile
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* SCHEDULE SHIFT MODAL */}
+      {newRosterModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-heritage-espresso/10 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-heritage-espresso">Schedule Shift Roster</h3>
+              <button onClick={() => setNewRosterModalOpen(false)} className="text-heritage-espresso/40 hover:text-heritage-espresso">
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleScheduleRoster} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-heritage-espresso block mb-1">Employee *</label>
+                <select
+                  value={rosterEmployeeId}
+                  onChange={(e) => setRosterEmployeeId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                  required
+                >
+                  <option value="">Select Employee</option>
+                  {employees.map(emp => (
+                    <option key={emp.id} value={emp.id}>{emp.full_name} ({emp.role_title})</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Date *</label>
+                  <input
+                    type="date"
+                    value={rosterDate}
+                    onChange={(e) => setRosterDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Shift Type</label>
+                  <select
+                    value={rosterShiftType}
+                    onChange={(e) => setRosterShiftType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                  >
+                    <option value="morning">Morning</option>
+                    <option value="evening">Evening</option>
+                    <option value="night">Night</option>
+                    <option value="double">Double Shift</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Start Time</label>
+                  <input
+                    type="text"
+                    value={rosterStartTime}
+                    onChange={(e) => setRosterStartTime(e.target.value)}
+                    placeholder="HH:MM:SS"
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">End Time</label>
+                  <input
+                    type="text"
+                    value={rosterEndTime}
+                    onChange={(e) => setRosterEndTime(e.target.value)}
+                    placeholder="HH:MM:SS"
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewRosterModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-heritage-espresso/20 text-heritage-espresso font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-heritage-espresso text-heritage-gold font-bold"
+                >
+                  Schedule Shift
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EXECUTE PAYROLL MODAL */}
+      {newPayrollModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-heritage-espresso/10 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-heritage-espresso">Run Monthly Payroll Batch</h3>
+              <button onClick={() => setNewPayrollModalOpen(false)} className="text-heritage-espresso/40 hover:text-heritage-espresso">
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleExecutePayroll} className="space-y-3 text-xs">
+              <div>
+                <label className="font-bold text-heritage-espresso block mb-1">Payroll Month (YYYY-MM) *</label>
+                <input
+                  type="month"
+                  value={payrollMonth}
+                  onChange={(e) => setPayrollMonth(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                  required
+                />
+              </div>
+
+              <p className="text-heritage-espresso/60 text-[11px] leading-relaxed">
+                This will calculate base salaries, overtime hours from verified attendance records, allowances, tax deductions, and pooled tips for all active staff in this outlet.
+              </p>
+
+              <div className="pt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewPayrollModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-heritage-espresso/20 text-heritage-espresso font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-heritage-espresso text-heritage-gold font-bold"
+                >
+                  Execute Batch
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CALCULATE TIP POOL MODAL */}
+      {newTipPoolModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 border border-heritage-espresso/10 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-heritage-espresso">Distribute Daily Tip Pool</h3>
+              <button onClick={() => setNewTipPoolModalOpen(false)} className="text-heritage-espresso/40 hover:text-heritage-espresso">
+                <X size={18} />
+              </button>
+            </div>
+            <form onSubmit={handleCalculateTipPool} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Date *</label>
+                  <input
+                    type="date"
+                    value={tipDate}
+                    onChange={(e) => setTipDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="font-bold text-heritage-espresso block mb-1">Total Tips (₹) *</label>
+                  <input
+                    type="number"
+                    value={tipTotal}
+                    onChange={(e) => setTipTotal(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-heritage-espresso block mb-1">Distribution Method</label>
+                <select
+                  value={tipMethod}
+                  onChange={(e) => setTipMethod(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-heritage-espresso/20 outline-none"
+                >
+                  <option value="equal_split">Equal Split Among Clocked-in Staff</option>
+                  <option value="hours_worked">Proportional by Logged Shift Hours</option>
+                </select>
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewTipPoolModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-heritage-espresso/20 text-heritage-espresso font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-heritage-espresso text-heritage-gold font-bold"
+                >
+                  Disburse Tips
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

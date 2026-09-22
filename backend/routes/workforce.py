@@ -11,7 +11,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy import select
 from db import get_db
 
-from models import EmployeeProfile, ShiftRoster, AttendanceRecord, PayrollRun
+from models import EmployeeProfile, ShiftRoster, AttendanceRecord, PayrollRun, TipsDistributionLedger
 from request_context import DEFAULT_TENANT_ID, DEFAULT_OUTLET_ID, get_current_context
 from services.workforce_payroll_service import WorkforcePayrollService
 
@@ -92,6 +92,23 @@ def schedule_roster():
         return jsonify({"status": "scheduled", "roster": roster.to_dict()}), 201
 
 
+@workforce_bp.route("/roster", methods=["GET"])
+def list_roster():
+    """Lists shift rosters for the current outlet."""
+    ctx = get_current_context()
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+    roster_date = request.args.get("roster_date")
+
+    with get_db() as db:
+        query = select(ShiftRoster).where(ShiftRoster.outlet_id == outlet_id)
+        if roster_date:
+            query = query.where(ShiftRoster.roster_date == roster_date)
+        rosters = db.execute(
+            query.order_by(ShiftRoster.roster_date.asc(), ShiftRoster.start_time.asc())
+        ).scalars().all()
+        return jsonify({"rosters": [r.to_dict() for r in rosters]}), 200
+
+
 @workforce_bp.route("/clock-in", methods=["POST"])
 def clock_in():
     """Records staff clock-in."""
@@ -167,6 +184,45 @@ def execute_payroll():
         )
         db.commit()
         return jsonify({"status": "processed", "payroll_run": run.to_dict()}), 201
+
+
+@workforce_bp.route("/payroll/runs", methods=["GET"])
+def list_payroll_runs():
+    """Lists historical monthly payroll calculations for the outlet."""
+    ctx = get_current_context()
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    with get_db() as db:
+        runs = db.execute(
+            select(PayrollRun).where(PayrollRun.outlet_id == outlet_id).order_by(PayrollRun.processed_at.desc())
+        ).scalars().all()
+        return jsonify({"payroll_runs": [r.to_dict() for r in runs]}), 200
+
+
+@workforce_bp.route("/tip-pools", methods=["GET"])
+def list_tip_pools():
+    """Lists tip pool ledgers for the outlet."""
+    ctx = get_current_context()
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    with get_db() as db:
+        ledgers = db.execute(
+            select(TipsDistributionLedger).where(TipsDistributionLedger.outlet_id == outlet_id).order_by(TipsDistributionLedger.created_at.desc())
+        ).scalars().all()
+        return jsonify({"tip_ledgers": [l.to_dict() for l in ledgers]}), 200
+
+
+@workforce_bp.route("/attendance", methods=["GET"])
+def list_attendance():
+    """Lists attendance clock-in/out records for the current outlet."""
+    ctx = get_current_context()
+    outlet_id = (ctx.outlet_id if ctx else None) or DEFAULT_OUTLET_ID
+
+    with get_db() as db:
+        records = db.execute(
+            select(AttendanceRecord).where(AttendanceRecord.outlet_id == outlet_id).order_by(AttendanceRecord.clock_in_at.desc())
+        ).scalars().all()
+        return jsonify({"attendance": [r.to_dict() for r in records]}), 200
 
 
 # ==================== Phase 4.5C: Tasks & Checklists ====================

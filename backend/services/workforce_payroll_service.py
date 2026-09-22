@@ -127,7 +127,10 @@ class WorkforcePayrollService:
 
         now = datetime.now(timezone.utc)
         record.clock_out_at = now
-        total_seconds = (now - record.clock_in_at).total_seconds()
+        clock_in = record.clock_in_at
+        if clock_in.tzinfo is None:
+            clock_in = clock_in.replace(tzinfo=timezone.utc)
+        total_seconds = max(0.0, (now - clock_in).total_seconds())
         total_hours = Decimal(str(round(total_seconds / 3600.0, 2)))
         record.total_hours = total_hours
         session.flush()

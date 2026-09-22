@@ -1533,6 +1533,18 @@ const api = {
   createShiftHandover: async (data) => request('/api/v1/workforce/handover', { method: 'POST', body: JSON.stringify(data) }),
   verifyShiftHandover: async (id, data) => request(`/api/v1/workforce/handover/${id}/verify`, { method: 'POST', body: JSON.stringify(data) }),
   getWorkforceAnalytics: async () => request('/api/v1/workforce/analytics'),
+  getWorkforceRoster: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/workforce/roster${qs ? `?${qs}` : ''}`);
+  },
+  scheduleWorkforceRoster: async (data) => request('/api/v1/workforce/roster', { method: 'POST', body: JSON.stringify(data) }),
+  getWorkforceAttendance: async () => request('/api/v1/workforce/attendance'),
+  clockInWorkforce: async (data) => request('/api/v1/workforce/clock-in', { method: 'POST', body: JSON.stringify(data) }),
+  clockOutWorkforce: async (data) => request('/api/v1/workforce/clock-out', { method: 'POST', body: JSON.stringify(data) }),
+  getWorkforcePayrollRuns: async () => request('/api/v1/workforce/payroll/runs'),
+  executeWorkforcePayroll: async (data) => request('/api/v1/workforce/payroll/run', { method: 'POST', body: JSON.stringify(data) }),
+  getWorkforceTipPools: async () => request('/api/v1/workforce/tip-pools'),
+  calculateWorkforceTipPool: async (data) => request('/api/v1/workforce/tip-pool', { method: 'POST', body: JSON.stringify(data) }),
 
   // Hardware Fleet & Devices (Phase 4.6)
   getDevices: async () => request('/api/v1/developer/devices'),
