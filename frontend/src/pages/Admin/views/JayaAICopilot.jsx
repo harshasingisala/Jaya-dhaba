@@ -95,7 +95,7 @@ export default function JayaAICopilot() {
   const [isLoadingTab, setIsLoadingTab] = useState(false);
 
   useEffect(() => {
-    chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    chatBottomRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [chatHistory, explanationData]);
 
   // Load secondary tab data when switching
