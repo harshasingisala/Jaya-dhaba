@@ -865,14 +865,19 @@ const api = {
     return request('/api/admin/flush', { method: 'POST' });
   },
 
-  // ENTERPRISE APIs
-  getEnterpriseCommandCenter: async () => {
-    return request('/api/v1/enterprise/command-center');
+  getEnterpriseCommandCenter: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/enterprise/command-center${qs ? `?${qs}` : ''}`);
   },
 
-  getEnterpriseGroupPnl: async (month) => {
-    const query = month ? `?month=${encodeURIComponent(month)}` : '';
-    return request(`/api/v1/enterprise/group-pnl${query}`);
+  getEnterpriseGroupPnl: async (arg) => {
+    let qs = '';
+    if (typeof arg === 'string') {
+      qs = `month=${encodeURIComponent(arg)}`;
+    } else if (typeof arg === 'object' && arg !== null) {
+      qs = new URLSearchParams(arg).toString();
+    }
+    return request(`/api/v1/enterprise/group-pnl${qs ? `?${qs}` : ''}`);
   },
 
   getSettings: async () => {
@@ -1394,15 +1399,54 @@ const api = {
     return request('/api/growth/rfm');
   },
 
-  // Phase 4.2: Enterprise Command Center & Group P&L
+  // Phase 4.2 & 4.5C: Enterprise Command Center, Group P&L & Franchise
   getEnterpriseCommandCenter: async (params = {}) => {
     const qs = new URLSearchParams(params).toString();
     return request(`/api/v1/enterprise/command-center${qs ? `?${qs}` : ''}`);
   },
 
   getEnterpriseGroupPnl: async (params = {}) => {
-    const qs = new URLSearchParams(params).toString();
+    const qs = typeof params === 'string' ? `month=${encodeURIComponent(params)}` : new URLSearchParams(params).toString();
     return request(`/api/v1/enterprise/group-pnl${qs ? `?${qs}` : ''}`);
+  },
+
+  getFranchiseAgreements: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/enterprise/franchise/agreements${qs ? `?${qs}` : ''}`);
+  },
+
+  createFranchiseAgreement: async (data) => {
+    return request('/api/v1/enterprise/franchise/agreements', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getFranchiseRoyaltyLedgers: async (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/v1/enterprise/franchise/royalty/ledgers${qs ? `?${qs}` : ''}`);
+  },
+
+  calculateFranchiseRoyalty: async (data) => {
+    return request('/api/v1/enterprise/franchise/royalty/calculate', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  recordFranchiseRoyaltyPayment: async (data) => {
+    return request('/api/v1/enterprise/franchise/royalty/pay', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  getExecutiveDailyBriefing: async () => {
+    return request('/api/v1/enterprise/briefing');
+  },
+
+  getEnterpriseAlerts: async () => {
+    return request('/api/v1/enterprise/alerts');
   },
 
   // Phase 4.3: SaaS Onboarding

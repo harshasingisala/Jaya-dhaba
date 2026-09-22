@@ -21,6 +21,8 @@ from models import (
     ShiftHandover,
     InventoryItem,
     RawMaterial,
+    FranchiseAgreement,
+    FranchiseRoyaltyLedger,
 )
 from services.multi_outlet_command_service import MultiOutletCommandService
 from services.enterprise_financial_service import EnterpriseFinancialService
@@ -73,6 +75,24 @@ def get_group_pnl():
         return jsonify(data), 200
 
 
+@enterprise_bp.route("/franchise/agreements", methods=["GET"])
+def list_franchise_agreements():
+    """Lists commercial franchise agreements for the enterprise/outlet."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = request.args.get("outlet_id")
+
+    with get_db() as db:
+        query = select(FranchiseAgreement).where(FranchiseAgreement.tenant_id == tenant_id)
+        if outlet_id:
+            try:
+                query = query.where(FranchiseAgreement.outlet_id == uuid.UUID(outlet_id))
+            except ValueError:
+                pass
+        agreements = db.execute(query.order_by(FranchiseAgreement.created_at.desc())).scalars().all()
+        return jsonify({"agreements": [a.to_dict() for a in agreements]}), 200
+
+
 @enterprise_bp.route("/franchise/agreements", methods=["POST"])
 def create_franchise_agreement():
     """Creates a commercial franchise agreement for an outlet."""
@@ -98,6 +118,27 @@ def create_franchise_agreement():
         )
         db.commit()
         return jsonify({"status": "created", "agreement": agreement.to_dict()}), 201
+
+
+@enterprise_bp.route("/franchise/royalty/ledgers", methods=["GET"])
+def list_franchise_royalty_ledgers():
+    """Lists franchise royalty billing ledgers."""
+    ctx = get_current_context()
+    tenant_id = (ctx.tenant_id if ctx else None) or DEFAULT_TENANT_ID
+    outlet_id = request.args.get("outlet_id")
+    billing_period = request.args.get("billing_period")
+
+    with get_db() as db:
+        query = select(FranchiseRoyaltyLedger).where(FranchiseRoyaltyLedger.tenant_id == tenant_id)
+        if outlet_id:
+            try:
+                query = query.where(FranchiseRoyaltyLedger.outlet_id == uuid.UUID(outlet_id))
+            except ValueError:
+                pass
+        if billing_period:
+            query = query.where(FranchiseRoyaltyLedger.billing_period == billing_period)
+        ledgers = db.execute(query.order_by(FranchiseRoyaltyLedger.billing_period.desc(), FranchiseRoyaltyLedger.created_at.desc())).scalars().all()
+        return jsonify({"ledgers": [l.to_dict() for l in ledgers]}), 200
 
 
 @enterprise_bp.route("/franchise/royalty/calculate", methods=["POST"])

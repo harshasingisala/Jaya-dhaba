@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import EnterpriseCommandCenter from '../EnterpriseCommandCenter';
 import api from '../../../../api';
@@ -10,6 +10,13 @@ vi.mock('../../../../api', () => ({
   default: {
     getEnterpriseCommandCenter: vi.fn(),
     getEnterpriseGroupPnl: vi.fn(),
+    getFranchiseAgreements: vi.fn(),
+    getFranchiseRoyaltyLedgers: vi.fn(),
+    createFranchiseAgreement: vi.fn(),
+    calculateFranchiseRoyalty: vi.fn(),
+    recordFranchiseRoyaltyPayment: vi.fn(),
+    getExecutiveDailyBriefing: vi.fn(),
+    getEnterpriseAlerts: vi.fn(),
   }
 }));
 
@@ -167,6 +174,69 @@ describe('EnterpriseCommandCenter', () => {
     await waitFor(() => {
       const el = screen.queryByText('99');
       expect(el).not.toBeInTheDocument();
+    });
+  });
+
+  it('switches to Franchise & Royalty tab and displays agreements and ledgers', async () => {
+    mockUseEnterprise.mockReturnValue({ 
+      activeContext: { type: 'tenant', node: { id: 't1', name: 'Global HQ' }, epoch: 1 } 
+    });
+
+    api.getEnterpriseCommandCenter.mockResolvedValue({
+      active_outlets_count: 2,
+      consolidated_orders_count: 50,
+      channel_distribution: {},
+      outlet_rankings: []
+    });
+    api.getEnterpriseGroupPnl.mockResolvedValue({
+      financial_summary: { net_sales: 1000, gross_sales: 1000 }
+    });
+
+    api.getFranchiseAgreements.mockResolvedValue({
+      agreements: [
+        {
+          id: 'agr-1',
+          franchisee_name: 'Apex Franchisee',
+          franchisee_contact: 'apex@test.com',
+          royalty_percentage: 5.0,
+          flat_monthly_fee: 10000,
+          status: 'active'
+        }
+      ]
+    });
+
+    api.getFranchiseRoyaltyLedgers.mockResolvedValue({
+      ledgers: [
+        {
+          id: 'led-1',
+          billing_period: '2026-09',
+          net_sales: 200000,
+          calculated_royalty: 10000,
+          flat_fee: 10000,
+          total_due: 20000,
+          paid_amount: 0,
+          status: 'invoiced'
+        }
+      ]
+    });
+
+    render(<EnterpriseCommandCenter />);
+
+    // Wait for Overview to load
+    await waitFor(() => {
+      expect(screen.getByText(/Enterprise Command/i)).toBeInTheDocument();
+    });
+
+    // Switch to Franchise & Royalty tab
+    const franchiseTab = screen.getByRole('button', { name: /Franchise & Royalty/i });
+    fireEvent.click(franchiseTab);
+
+    // Verify franchise agreements and ledgers are displayed
+    await waitFor(() => {
+      expect(screen.getByText('Apex Franchisee')).toBeInTheDocument();
+      expect(screen.getByText('2026-09')).toBeInTheDocument();
+      expect(screen.getByText('₹20,000')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /New Agreement/i })).toBeInTheDocument();
     });
   });
 });
