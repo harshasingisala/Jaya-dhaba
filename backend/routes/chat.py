@@ -185,11 +185,12 @@ def resolve_escalation_endpoint(escalation_id: int):
 @bp.route("/chat/status", methods=["GET"])
 def chat_status():
     """Readiness probe for AI concierge services."""
+    from services.chat_service import _GEMINI_MODEL
     has_gemini = bool(os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY"))
     return jsonify({
         "status": "ready",
         "service": "Jaya Concierge",
-        "engine": "gemini-1.5-flash" if has_gemini else "grounded-fallback",
+        "engine": _GEMINI_MODEL if has_gemini else "grounded-fallback",
         "gemini_configured": has_gemini,
         "streaming_supported": True,
         "escalation_active": True,

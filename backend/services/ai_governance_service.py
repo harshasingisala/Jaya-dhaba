@@ -26,7 +26,7 @@ class AIGovernanceService:
         session: Session,
         tenant_id: uuid.UUID,
         query: str,
-        model_name: str = "gemini-1.5-flash",
+        model_name: str = "gemini-2.0-flash",
         prompt_tokens: int = 150,
         completion_tokens: int = 45,
         latency_ms: float = 240.0,

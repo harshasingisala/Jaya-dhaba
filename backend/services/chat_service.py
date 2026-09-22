@@ -3,7 +3,7 @@ chat_service.py — Core orchestration service for Jaya Customer AI Concierge.
 
 Integrates:
 - Dynamic prompt generation via jaya_prompt (Menu, Order State, Restaurant Info)
-- Gemini API streaming and non-streaming execution with gemini-1.5-flash
+- Gemini API streaming and non-streaming execution with gemini-2.0-flash
 - First-chunk peek & [[STAFF_ALERT]] marker stripping pipeline
 - Real-time staff escalation notification dispatch
 - Grounded, resilient fallback engine when Gemini API is unavailable or offline
@@ -28,6 +28,23 @@ from services.conversational_cart_service import check_allergy_inquiry, extract_
 
 
 logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Model selection — prefer 2.0-flash; fall back to 1.5-flash if unavailable
+# ---------------------------------------------------------------------------
+_GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
+
+
+def _safe_text(obj) -> Optional[str]:
+    """Safely extract .text from a Gemini response/chunk.
+    The SDK raises ValueError (empty candidates) on safety blocks; we convert
+    that to None so the fallback engine can take over gracefully."""
+    try:
+        t = obj.text
+        return t if t else None
+    except (ValueError, AttributeError):
+        return None
+
 
 
 def get_current_menu_text(tenant_id=None, outlet_id=None) -> str:
@@ -183,7 +200,7 @@ def generate_jaya_response(
         try:
             genai.configure(api_key=api_key)
             model = genai.GenerativeModel(
-                model_name="gemini-1.5-flash",
+                model_name=_GEMINI_MODEL,
                 system_instruction=system_instruction,
             )
 
@@ -196,7 +213,8 @@ def generate_jaya_response(
 
             chat = model.start_chat(history=chat_history)
             gemini_res = chat.send_message(message)
-            raw_response = gemini_res.text.strip()
+            t = _safe_text(gemini_res)
+            raw_response = t.strip() if t else None
         except Exception as err:
             logger.warning("Gemini API call failed, falling back to local engine: %s", err)
             raw_response = None
@@ -261,7 +279,7 @@ def stream_jaya_response(
         try:
             genai.configure(api_key=api_key)
             model = genai.GenerativeModel(
-                model_name="gemini-1.5-flash",
+                model_name=_GEMINI_MODEL,
                 system_instruction=system_instruction,
             )
 
@@ -275,8 +293,9 @@ def stream_jaya_response(
             chat = model.start_chat(history=chat_history)
             response = chat.send_message(message, stream=True)
             for chunk in response:
-                if chunk.text:
-                    stream_chunks.append(chunk.text)
+                t = _safe_text(chunk)
+                if t:
+                    stream_chunks.append(t)
         except Exception as err:
             logger.warning("Gemini streaming failed, falling back to local generator: %s", err)
             stream_chunks = []

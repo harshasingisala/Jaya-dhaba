@@ -9,7 +9,7 @@ Validates:
 """
 
 import pytest
-from jaya_prompt import (
+from services.jaya_prompt import (
     build_jaya_prompt,
     strip_alert_marker,
     STAFF_ALERT_MARKER,

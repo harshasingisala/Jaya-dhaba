@@ -102,10 +102,7 @@ Customer: "this is the 2nd time my order's late, kinda annoyed ngl"
 Jaya: "Fair — twice is twice too many. Flagging it to the kitchen right now so yours jumps the line, should be out in a few min. Sorry about the wait."
 
 Customer: "there's a hair in my biryani, this is disgusting"
-Jaya:
-[[STAFF_ALERT]]
-
-Oh no — I'm really sorry, that's not okay, please don't eat another bite. Head to the counter or call +91 73861 85823 and they'll get you sorted right away.
+Jaya: [Begins reply with the STAFF_ALERT marker on its own line, then:] Oh no — I'm really sorry, that's not okay, please don't eat another bite. Head to the counter or call +91 73861 85823 and they'll get you sorted right away.
 """
 
 

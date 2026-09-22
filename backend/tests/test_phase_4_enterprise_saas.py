@@ -516,7 +516,7 @@ class TestFraudAnalyticsAndAIGovernance:
             session=db_session,
             tenant_id=tenant_id,
             query="What is our food cost percentage this week?",
-            model_name="gemini-1.5-flash",
+            model_name="gemini-2.0-flash",
             prompt_tokens=180,
             completion_tokens=60,
             latency_ms=195.5,

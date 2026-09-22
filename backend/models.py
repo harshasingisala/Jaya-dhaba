@@ -4085,7 +4085,7 @@ class AIGovernanceMetric(Base, TenantScopedMixin):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     query_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
-    model_name: Mapped[str] = mapped_column(String(60), default="gemini-1.5-flash")
+    model_name: Mapped[str] = mapped_column(String(60), default="gemini-2.0-flash")
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0)
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
     latency_ms: Mapped[float] = mapped_column(Float, default=0.0)
