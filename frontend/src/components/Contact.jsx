@@ -60,7 +60,7 @@ export default function Contact() {
               <CheckCircle2 size={40} />
            </div>
            <div className="space-y-4">
-              <h2 className="text-3xl font-serif italic text-heritage-espresso">Inquiry Received</h2>
+              <h2 className="text-3xl font-serif italic text-heritage-espresso">Enquiry Received</h2>
               <p className="text-sm font-medium text-heritage-espresso/75 leading-relaxed italic">
                 Our team is reviewing your message. We'll be in touch regarding your heritage experience shortly.
               </p>
@@ -87,7 +87,7 @@ export default function Contact() {
          <div className="space-y-12">
             <div className="space-y-6">
                <span className="text-heritage-gold font-black uppercase tracking-[0.6em] text-[10px] block">Connect With Us</span>
-               <h2 className="text-5xl md:text-7xl font-serif italic text-heritage-espresso leading-[0.9]">Inquire for <br/> <span className="text-heritage-gold">Events</span></h2>
+               <h2 className="text-5xl md:text-7xl font-serif italic text-heritage-espresso leading-[0.9]">Enquire for <br/> <span className="text-heritage-gold">Events</span></h2>
                <p className="text-lg text-heritage-espresso/75 font-medium leading-relaxed italic max-w-md">
                  Whether it's a grand heritage wedding, a masterclass, or a private culinary evening, our team is ready to curate your story.
                </p>
@@ -111,14 +111,14 @@ export default function Contact() {
                      <MapPin size={20} />
                   </div>
                   <div>
-                     <p className="text-[10px] font-black uppercase tracking-widest text-heritage-espresso/70 mb-1">Heritage Space</p>
+                     <p className="text-[10px] font-black uppercase tracking-widest text-heritage-espresso/70 mb-1">Our Location</p>
                      <a
                         href="https://share.google/6efBsQaOasTY9Tnvt"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-11 items-center text-sm font-bold text-heritage-espresso hover:text-heritage-gold transition-colors"
                      >
-                        Heritage Exclusive Since 2016
+                        Serving Marredpally Since 2016
                      </a>
                   </div>
                </div>
@@ -132,7 +132,7 @@ export default function Contact() {
                   <MessageSquare size={20} />
                </div>
                <div>
-                  <h3 className="text-xl font-serif italic text-heritage-espresso">The Inquiry Slip</h3>
+                  <h3 className="text-xl font-serif italic text-heritage-espresso">Send an Enquiry</h3>
                   <p className="text-[9px] font-black uppercase tracking-widest text-heritage-espresso/70">Direct to Guest Relations</p>
                </div>
             </div>

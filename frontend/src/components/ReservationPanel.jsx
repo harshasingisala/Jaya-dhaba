@@ -91,7 +91,7 @@ export default function ReservationPanel() {
                 </div>
                 <div className="space-y-4">
                   <h3 className="text-4xl font-serif italic text-heritage-espresso">Reservation Secured</h3>
-                  <p className="text-sm font-medium text-heritage-espresso/40">We've added your request to the heritage ledger. We'll call you shortly to confirm your sanctuary.</p>
+                  <p className="text-sm font-medium text-heritage-espresso/40">We've received your request. We'll call you shortly to confirm your table.</p>
                 </div>
                 <button 
                   onClick={() => setIsSuccess(false)}

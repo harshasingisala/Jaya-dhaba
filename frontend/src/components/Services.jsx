@@ -9,9 +9,9 @@ import ResponsiveImage from "./ResponsiveImage";
 gsap.registerPlugin(ScrollTrigger);
 
 const services = [
-  { title: "Catering", desc: "Bring the Jaya legacy to your grandest celebrations with our premium catering.", img: "/exp1.jpg" },
-  { title: "Private Dining", desc: "Experience the Golden Hour in our exclusive, heritage-inspired suites.", img: "/exp2.jpg" },
-  { title: "Masterclass", desc: "Learn the secrets of traditional North Indian cooking with Chef Adnan.", img: "/exp3.jpg" },
+  { title: "Catering", desc: "Catering for functions and parties in Marredpally and Secunderabad. Ask us for details.", img: "/exp1.jpg" },
+  { title: "Dine In", desc: "Sit down with family and friends next to Deccan Club. Open 11 AM to 11 PM.", img: "/exp2.jpg" },
+  { title: "Home Delivery", desc: "Free delivery above ₹300 in nearby areas. Also on Zomato and Swiggy.", img: "/exp3.jpg" },
 ];
 
 export default function Services() {
@@ -51,8 +51,8 @@ export default function Services() {
   return (
     <section ref={containerRef} className="py-32 px-6 md:px-20 bg-heritage-stone/50 overflow-hidden relative">
       <div className="max-w-7xl mx-auto text-center mb-20 space-y-6">
-        <h2 className="text-5xl md:text-6xl font-serif italic text-heritage-espresso leading-tight">Bespoke Experiences</h2>
-        <p className="text-heritage-espresso/70 text-[11px] font-black uppercase tracking-[0.3em] font-sans">Crafting Memories Beyond the Plate</p>
+        <h2 className="text-5xl md:text-6xl font-serif italic text-heritage-espresso leading-tight">Eat Your Way</h2>
+        <p className="text-heritage-espresso/70 text-[11px] font-black uppercase tracking-[0.3em] font-sans">Catering, Dine In and Delivery</p>
       </div>
       
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12">

@@ -3,20 +3,20 @@ import { ExternalLink, ShoppingBag, Globe } from "lucide-react";
 const apps = [
   { 
     name: "Direct Ordering", 
-    desc: "Experience the fastest service and earn heritage loyalty points.", 
+    desc: "Order straight from our own menu.", 
     icon: <ShoppingBag size={24} />,
     link: "#menu",
     isInternal: true
   },
   { 
-    name: "Swiggy Heritage", 
-    desc: "Swift delivery of our signature dishes via our verified channels.", 
+    name: "Swiggy", 
+    desc: "Order biryani, chicken 65 and more on Swiggy.", 
     icon: <Globe size={24} />,
     link: "https://www.swiggy.com/city/hyderabad/jaya-dhaba-secunderabad-rest1207238"
   },
   { 
-    name: "Zomato Selection", 
-    desc: "Order from our top-rated Secunderabad listing.", 
+    name: "Zomato", 
+    desc: "Find Jaya Dhaba Marredpally on Zomato.", 
     icon: <Globe size={24} />,
     link: "https://www.zomato.com/hyderabad/jaya-dhaba-marredpally-secunderabad"
   }
@@ -26,10 +26,10 @@ export default function Platforms() {
   return (
     <section className="py-32 px-6 md:px-20 bg-heritage-stone/30">
       <div className="max-w-2xl mx-auto text-center mb-20 space-y-6">
-         <span className="text-heritage-gold font-black uppercase tracking-[0.5em] text-[10px] block">Global Reach</span>
-         <h2 className="text-5xl md:text-6xl font-serif italic text-heritage-espresso leading-tight">Order From <br/> <span className="text-heritage-gold pr-2">Everywhere</span></h2>
+         <span className="text-heritage-gold font-black uppercase tracking-[0.5em] text-[10px] block">Order Online</span>
+         <h2 className="text-5xl md:text-6xl font-serif italic text-heritage-espresso leading-tight">Order From <br/> <span className="text-heritage-gold pr-2">Your Way</span></h2>
          <p className="text-heritage-espresso/75 text-sm font-medium leading-relaxed italic">
-           Access the Jaya legacy through our direct portal or via our verified delivery partners.
+           Order directly from us, or through Swiggy and Zomato.
          </p>
       </div>
 

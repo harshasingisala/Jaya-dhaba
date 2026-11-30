@@ -23,7 +23,7 @@ export default function Testimonials() {
                <span className="text-[10px] font-black uppercase tracking-[0.3em] text-heritage-espresso/70">Google Rating</span>
             </div>
          </div>
-         <h2 className="text-4xl md:text-5xl font-serif italic text-heritage-espresso leading-tight">Voices of Heritage</h2>
+         <h2 className="text-4xl md:text-5xl font-serif italic text-heritage-espresso leading-tight">What Customers Say</h2>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-12 max-w-7xl mx-auto">
