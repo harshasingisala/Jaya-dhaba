@@ -1,0 +1,13 @@
+# Old paths
+/contact /location 301
+/about / 301
+
+# App-only routes: serve the app shell with status 200
+/checkout /app-shell 200
+/reservation /app-shell 200
+/reservations /app-shell 200
+/track /app-shell 200
+/onboarding /app-shell 200
+/admin /app-shell 200
+/admin/* /app-shell 200
+/order-tracking/* /app-shell 200

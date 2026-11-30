@@ -79,6 +79,9 @@ console.log('⚡ Prerendering static HTML for SEO pages...');
 const outputRoot = path.join(root, 'dist');
 const baseHtml = await fs.readFile(path.join(outputRoot, 'index.html'), 'utf8');
 
+// Shell for client-only routes (see public/_redirects). No canonical: each page sets its own.
+await fs.writeFile(path.join(outputRoot, 'app-shell.html'), baseHtml.replace(/\s*<link rel="canonical"[^>]*>/i, ''), 'utf8');
+
 // Extract scripts, stylesheets, and modulepreloads emitted by Vite
 const assetScriptsMatch = baseHtml.match(/<script type="module" crossorigin src="\/assets\/[^"]+"><\/script>/i);
 const assetScripts = assetScriptsMatch ? assetScriptsMatch[0] : '';
