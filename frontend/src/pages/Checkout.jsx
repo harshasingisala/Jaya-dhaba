@@ -25,7 +25,7 @@ const loadRazorpayCheckout = () => {
     document.head.appendChild(script);
   }).then(() => {
     if (typeof window.Razorpay === 'undefined') {
-      throw new Error('Payment system loading. Please wait 2 seconds and try again. Call +91 73861 85821 if this persists.');
+      throw new Error('Payment system loading. Please wait 2 seconds and try again. Call +91 73861 85823 if this persists.');
     }
   });
 };
@@ -41,7 +41,7 @@ export default function Checkout() {
   const [details, setDetails] = useState({
     name: '',
     phone: '',
-    address: 'East Marredpally, Secunderabad, Telangana 500026',
+    address: '10-3-152, Next to Deccan Club, East Marredpally, Secunderabad, Telangana 500026',
     type: 'Dine-in',
     occasion: 'None'
   });
@@ -86,7 +86,7 @@ export default function Checkout() {
                 order_id: razorpay_order_id,
                 amount: razorpayAmount,
               }));
-              setError('Your payment may have gone through. Please check your email or contact us at +91 73861 85821. Do not pay again.');
+              setError('Your payment may have gone through. Please check your email or contact us at +91 73861 85823. Do not pay again.');
             } else {
               setError(verifyError.message || 'Payment response received, but server verification failed. Please contact the restaurant before retrying payment.')
             }
@@ -141,7 +141,7 @@ export default function Checkout() {
       }
     } catch (err) {
       console.error('Failed to place checkout order:', err);
-      setCheckoutError(err.message || 'The culinary gates are temporarily closed. Please try calling us directly at +91 73861 85821.');
+      setCheckoutError(err.message || 'The culinary gates are temporarily closed. Please try calling us directly at +91 73861 85823.');
     } finally {
       setIsProcessing(false);
     }

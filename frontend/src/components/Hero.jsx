@@ -87,7 +87,7 @@ export default function Hero() {
         {/* TEXT CONTENT - CENTRALIZED */}
         <div className="space-y-10">
           <div className="space-y-6 flex flex-col items-center">
-             <span className="text-[var(--cta-color)] font-black uppercase tracking-[0.4em] text-[10px] block">Est. 1995 • The Golden Hour</span>
+             <span className="text-[var(--cta-color)] font-black uppercase tracking-[0.4em] text-[10px] block">Est. 2016 • The Golden Hour</span>
              <h1 className="text-6xl md:text-9xl leading-[1.1] font-serif tracking-tight text-[var(--text-main)] transition-colors duration-700">
                Where Heritage <br />
                Meets the <span className="saffron-glow" style={{ color: 'var(--text-accent)' }}>Golden Hour</span>

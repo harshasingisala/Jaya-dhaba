@@ -1,0 +1,804 @@
+[
+  {
+    "name": "Soups: Veg",
+    "items": [
+      {
+        "name": "Veg Manchow Soup",
+        "p1": 120,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Veg Hot & Sour Soup",
+        "p1": 120,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Veg Lemon Coriander Soup",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Veg Sweet Corn Soup",
+        "p1": 120,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Veg Clear Soup",
+        "p1": 120,
+        "p2": null,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Soups: Non-Veg",
+    "items": [
+      {
+        "name": "Chicken Manchow Soup",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Hot & Sour Soup",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Lemon Coriander Soup",
+        "p1": 160,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Sweet Corn Soup",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Clear Soup",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Starters: Veg",
+    "items": [
+      {
+        "name": "Veg Manchuria",
+        "p1": 100,
+        "p2": 180,
+        "note": null
+      },
+      {
+        "name": "Gobi 65",
+        "p1": 140,
+        "p2": 240,
+        "note": null
+      },
+      {
+        "name": "Chilli Paneer",
+        "p1": 160,
+        "p2": 299,
+        "note": null
+      },
+      {
+        "name": "Paneer Manchuria",
+        "p1": 160,
+        "p2": 299,
+        "note": null
+      },
+      {
+        "name": "Mushroom 65",
+        "p1": 140,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Chilli Mushroom",
+        "p1": 160,
+        "p2": 280,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Starters: Non-Veg",
+    "items": [
+      {
+        "name": "Chicken 65",
+        "p1": 150,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Manchuria",
+        "p1": 150,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chilli Chicken",
+        "p1": 170,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Drumstick",
+        "p1": 170,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Lollipop",
+        "p1": 180,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Fry",
+        "p1": 299,
+        "p2": null,
+        "note": "No price written in source"
+      },
+      {
+        "name": "Crispy Chicken",
+        "p1": 299,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Egg 65",
+        "p1": 160,
+        "p2": null,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Basmati Fried Rice",
+    "items": [
+      {
+        "name": "Veg Fried Rice (Basmati)",
+        "p1": 120,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Paneer Fried Rice (Basmati)",
+        "p1": 180,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Kaju Fried Rice (Basmati)",
+        "p1": 199,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Mushroom Fried Rice (Basmati)",
+        "p1": 160,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Jeera Fried Rice (Basmati)",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Egg Fried Rice (Basmati)",
+        "p1": 130,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Fried Rice (Basmati)",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Biryani: Veg",
+    "items": [
+      {
+        "name": "Veg Biryani",
+        "p1": 120,
+        "p2": 220,
+        "note": "Second price looks like ₹120 as written; unusual duplicate, confirm before print"
+      },
+      {
+        "name": "Paneer Biryani",
+        "p1": 180,
+        "p2": 320,
+        "note": null
+      },
+      {
+        "name": "Kaju Biryani",
+        "p1": 220,
+        "p2": 420,
+        "note": null
+      },
+      {
+        "name": "Mushroom Biryani",
+        "p1": 180,
+        "p2": 359,
+        "note": "Second price appears to be ₹359; confirm"
+      }
+    ]
+  },
+  {
+    "name": "Biryani: Non-Veg",
+    "items": [
+      {
+        "name": "Chicken Biryani Mini",
+        "p1": 140,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken Biryani Handi",
+        "p1": 290,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chicken 65 Biryani",
+        "p1": 249,
+        "p2": 449,
+        "note": null
+      },
+      {
+        "name": "Chicken Lollipop Biryani",
+        "p1": 230,
+        "p2": 420,
+        "note": null
+      },
+      {
+        "name": "Special Chicken Biryani (Boneless)",
+        "p1": 249,
+        "p2": 449,
+        "note": null
+      },
+      {
+        "name": "Special Fry Piece Biryani",
+        "p1": 249,
+        "p2": 449,
+        "note": null
+      },
+      {
+        "name": "Fish Biryani",
+        "p1": 260,
+        "p2": 449,
+        "note": null
+      },
+      {
+        "name": "Prawns Biryani",
+        "p1": 279,
+        "p2": 480,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Biryani: Family Packs",
+    "items": [
+      {
+        "name": "Chicken Family Pack",
+        "p1": 599,
+        "p2": null,
+        "note": "Handwritten offer: Chicken 65 Half Free"
+      },
+      {
+        "name": "Chicken Jumbo Pack",
+        "p1": 899,
+        "p2": null,
+        "note": "Handwritten offer: Chilli Chicken Half Free"
+      }
+    ]
+  },
+  {
+    "name": "Curries: Veg",
+    "items": [
+      {
+        "name": "Mixed Veg Curry",
+        "p1": 130,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Kadai Veg",
+        "p1": 140,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Veg Kheema Masala",
+        "p1": 140,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Kadai Paneer",
+        "p1": 199,
+        "p2": 299,
+        "note": null
+      },
+      {
+        "name": "Paneer Butter Masala",
+        "p1": 199,
+        "p2": 299,
+        "note": null
+      },
+      {
+        "name": "Mushroom Masala",
+        "p1": 199,
+        "p2": 299,
+        "note": null
+      },
+      {
+        "name": "Kaju Paneer",
+        "p1": 229,
+        "p2": 349,
+        "note": null
+      },
+      {
+        "name": "Dal Tadka",
+        "p1": 100,
+        "p2": 180,
+        "note": null
+      },
+      {
+        "name": "Tomato Dal",
+        "p1": 120,
+        "p2": 220,
+        "note": null
+      },
+      {
+        "name": "Dal Fry",
+        "p1": 90,
+        "p2": 160,
+        "note": "Small handwritten addition beneath Tomato Dal"
+      },
+      {
+        "name": "Punjabi Paneer",
+        "p1": 199,
+        "p2": 299,
+        "note": "Small handwritten addition beneath Tomato Dal"
+      }
+    ]
+  },
+  {
+    "name": "Curries: Non-Veg",
+    "items": [
+      {
+        "name": "Chicken Curry",
+        "p1": 150,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Chicken Masala",
+        "p1": 180,
+        "p2": 320,
+        "note": null
+      },
+      {
+        "name": "Afghani Chicken",
+        "p1": 220,
+        "p2": 349,
+        "note": null
+      },
+      {
+        "name": "Butter Chicken (Boneless)",
+        "p1": 240,
+        "p2": 450,
+        "note": null
+      },
+      {
+        "name": "Chicken Moghlai",
+        "p1": 240,
+        "p2": 399,
+        "note": null
+      },
+      {
+        "name": "Kadai Chicken",
+        "p1": 220,
+        "p2": 349,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Egg Dishes",
+    "items": [
+      {
+        "name": "Boiled Egg",
+        "p1": 20,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Omelette",
+        "p1": 60,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Egg Bhurji",
+        "p1": 80,
+        "p2": 150,
+        "note": null
+      },
+      {
+        "name": "Egg Kheema Masala",
+        "p1": 180,
+        "p2": 330,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Indian Breads",
+    "items": [
+      {
+        "name": "Phulka",
+        "p1": 15,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Chapati",
+        "p1": 20,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Tawa Roti",
+        "p1": 20,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Butter Roti",
+        "p1": 30,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Ghee Roti",
+        "p1": 35,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Paneer Paratha",
+        "p1": 80,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Plain Parotta (Wheat)",
+        "p1": 35,
+        "p2": null,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Seafood",
+    "items": [
+      {
+        "name": "Fish Fry",
+        "p1": 70,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Fish Curry",
+        "p1": 140,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Fish Masala",
+        "p1": 170,
+        "p2": 320,
+        "note": null
+      },
+      {
+        "name": "Apollo Fish",
+        "p1": 280,
+        "p2": 399,
+        "note": null
+      },
+      {
+        "name": "Chilli Fish",
+        "p1": 280,
+        "p2": 399,
+        "note": null
+      },
+      {
+        "name": "Fish 65",
+        "p1": 280,
+        "p2": 399,
+        "note": null
+      },
+      {
+        "name": "Chilli Prawns",
+        "p1": 260,
+        "p2": 480,
+        "note": null
+      },
+      {
+        "name": "Loose Prawns",
+        "p1": 299,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Prawns 65",
+        "p1": 299,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Prawns Curry",
+        "p1": 270,
+        "p2": 480,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Fried Rice: Veg",
+    "items": [
+      {
+        "name": "Veg Fried Rice",
+        "p1": 80,
+        "p2": 150,
+        "note": null
+      },
+      {
+        "name": "Veg Schezwan Fried Rice",
+        "p1": 90,
+        "p2": 170,
+        "note": null
+      },
+      {
+        "name": "Manchuria Fried Rice",
+        "p1": 120,
+        "p2": 220,
+        "note": null
+      },
+      {
+        "name": "Paneer Fried Rice",
+        "p1": 149,
+        "p2": 299,
+        "note": null
+      },
+      {
+        "name": "Mushroom Fried Rice",
+        "p1": 149,
+        "p2": 299,
+        "note": null
+      },
+      {
+        "name": "Corn Fried Rice",
+        "p1": 130,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Gobi Fried Rice",
+        "p1": 130,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Tomato Rice",
+        "p1": 110,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Jeera Rice",
+        "p1": 110,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Lemon Rice",
+        "p1": 110,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Plain Rice",
+        "p1": 50,
+        "p2": null,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Fried Rice: Non-Veg",
+    "items": [
+      {
+        "name": "Egg Fried Rice",
+        "p1": 80,
+        "p2": 150,
+        "note": null
+      },
+      {
+        "name": "Chicken Fried Rice",
+        "p1": 90,
+        "p2": 170,
+        "note": null
+      },
+      {
+        "name": "Chicken Schezwan Fried Rice",
+        "p1": 100,
+        "p2": 180,
+        "note": null
+      },
+      {
+        "name": "Mixed Non-Veg Fried Rice",
+        "p1": 180,
+        "p2": 340,
+        "note": null
+      },
+      {
+        "name": "Prawn Fried Rice",
+        "p1": 190,
+        "p2": 340,
+        "note": "Written between Veg Noodles and Non-Veg Noodles sections in source"
+      }
+    ]
+  },
+  {
+    "name": "Extras / Add-Ons",
+    "items": [
+      {
+        "name": "Extra Chicken",
+        "p1": 50,
+        "p2": null,
+        "note": null
+      },
+      {
+        "name": "Extra Egg",
+        "p1": 20,
+        "p2": null,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Noodles: Veg",
+    "items": [
+      {
+        "name": "Veg Noodles",
+        "p1": 80,
+        "p2": 150,
+        "note": null
+      },
+      {
+        "name": "Veg Schezwan Noodles",
+        "p1": 90,
+        "p2": 170,
+        "note": null
+      },
+      {
+        "name": "Veg Manchurian Noodles",
+        "p1": 130,
+        "p2": 250,
+        "note": null
+      },
+      {
+        "name": "Veg Singapore Noodles",
+        "p1": 120,
+        "p2": 220,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Noodles: Non-Veg",
+    "items": [
+      {
+        "name": "Egg Noodles",
+        "p1": 90,
+        "p2": 170,
+        "note": null
+      },
+      {
+        "name": "Chicken Noodles",
+        "p1": 100,
+        "p2": 180,
+        "note": null
+      },
+      {
+        "name": "Chicken Schezwan Noodles",
+        "p1": 120,
+        "p2": 220,
+        "note": null
+      },
+      {
+        "name": "Mixed Non-Veg Noodles",
+        "p1": 180,
+        "p2": 350,
+        "note": null
+      },
+      {
+        "name": "Chicken Singapore Noodles",
+        "p1": 120,
+        "p2": 220,
+        "note": null
+      }
+    ]
+  },
+  {
+    "name": "Ice Creams & Desserts",
+    "items": [
+      {
+        "name": "Vanilla Ice Cream",
+        "p1": 30,
+        "p2": 60,
+        "note": null
+      },
+      {
+        "name": "Butterscotch Ice Cream",
+        "p1": 30,
+        "p2": 60,
+        "note": null
+      },
+      {
+        "name": "Chocolate Ice Cream",
+        "p1": 30,
+        "p2": 60,
+        "note": null
+      },
+      {
+        "name": "Mango Ice Cream",
+        "p1": 30,
+        "p2": 60,
+        "note": null
+      },
+      {
+        "name": "Gulab Jamun",
+        "p1": 20,
+        "p2": 40,
+        "note": "Listed under Ice Creams in source"
+      }
+    ]
+  },
+  {
+    "name": "Catering / Special Offers",
+    "items": [
+      {
+        "name": "Paneer Butter Masala + 2 Free Phulkas",
+        "p1": 299,
+        "p2": null,
+        "note": "Written: 2 Phulka Free"
+      },
+      {
+        "name": "Butter Chicken + 2 Free Phulkas",
+        "p1": 449,
+        "p2": null,
+        "note": "Written: 2 Phulka Free"
+      }
+    ]
+  }
+]

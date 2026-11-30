@@ -907,7 +907,7 @@ const api = {
   getContact: async () => {
     if (USE_DEV_CUSTOMER_FALLBACKS) {
       return {
-        phone: '07386185821',
+        phone: '+917386185823',
         address: 'East Marredpally, Secunderabad',
         hours: '11 AM - 11 PM',
       };

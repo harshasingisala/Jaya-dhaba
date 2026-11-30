@@ -112,7 +112,7 @@ export default function AIChatbot({ language = 'en', menuItems = [], botOpen = f
           >
             <button onClick={(e) => { e.stopPropagation(); setUiState(UI_STATE.HIDDEN); }} className="absolute top-3 right-3 text-gray-300 hover:text-gray-500"><X size={15} /></button>
             <div className="absolute -top-3 -right-3 w-9 h-9 rounded-full flex items-center justify-center shadow-md border-2 border-white bg-[#2D0900] text-white text-sm font-bold">J</div>
-            <p className="text-sm font-semibold text-gray-800 mb-1">Ask Jaya — AI Concierge</p>
+            <p className="text-sm font-semibold text-gray-800 mb-1">Ask Jaya: AI Concierge</p>
             <p className="text-xs text-gray-400">Your personal guide at Jaya Dhaba.</p>
           </motion.div>
         )}

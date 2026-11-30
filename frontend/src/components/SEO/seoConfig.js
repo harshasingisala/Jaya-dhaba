@@ -1,32 +1,32 @@
-const LOCAL_SITE_URL = `http://${['local', 'host'].join('')}:5174`;
+const PUBLIC_SITE_URL = 'https://www.jayadhaba.online';
 
-export const SITE_URL = (import.meta.env.VITE_SITE_URL || LOCAL_SITE_URL).replace(/\/$/, '');
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || PUBLIC_SITE_URL).replace(/\/$/, '');
 
 export const RESTAURANT = {
   name: 'Jaya Dhaba',
-  tagline: 'Heritage Restored. Flavor Perfected.',
-  description: 'Heritage Restored. Flavor Perfected. Authentic Indian restaurant in East Marredpally, Secunderabad since 2020.',
-  phone: '+917386185821',
-  displayPhone: '+91 73861 85821',
-  foundingDate: '2020',
+  tagline: 'Taste of Marredpally, Dhaba Style.',
+  description: 'Taste of Marredpally, Dhaba Style. Authentic Indian restaurant in East Marredpally, Secunderabad since 2016.',
+  phone: '+917386185823',
+  displayPhone: '+91 73861 85823',
+  foundingDate: '2016',
   address: {
-    streetAddress: 'East Marredpally',
-    addressLocality: 'Secunderabad',
+    streetAddress: '10-3-152, Next to Deccan Club, East Nehru Nagar, Teachers Colony',
+    addressLocality: 'East Marredpally, Secunderabad',
     addressRegion: 'Telangana',
     postalCode: '500026',
     addressCountry: 'IN',
   },
   geo: {
-    latitude: 17.4399,
-    longitude: 78.5011,
+    latitude: 17.4437611,
+    longitude: 78.5074877,
   },
   mapUrl: 'https://share.google/6efBsQaOasTY9Tnvt',
-  cuisine: ['Indian', 'North Indian', 'South Indian'],
+  cuisine: ['Dhaba', 'North Indian', 'Andhra', 'Biryani', 'Mughlai', 'Seafood', 'Indo-Chinese'],
   openingHours: {
     opens: '11:00',
     closes: '23:00',
   },
-  priceRange: '₹₹',
+  priceRange: '₹200 to ₹400',
   currency: 'INR',
   paymentAccepted: 'Cash, Credit Card, UPI',
 };

@@ -3,8 +3,8 @@ import { Send, MessageSquare, Phone, MapPin, Sparkles, Loader2, CheckCircle2 } f
 import { fetchContact, submitContact } from '../api/client';
 
 const DEFAULT_CONTACT = {
-  phone: '+91 73861 85821',
-  address: 'East Marredpally, Secunderabad, Telangana 500026',
+  phone: '+91 73861 85823',
+  address: '10-3-152, Next to Deccan Club, East Marredpally, Secunderabad, Telangana 500026',
 };
 
 export default function Contact() {
@@ -118,7 +118,7 @@ export default function Contact() {
                         rel="noopener noreferrer"
                         className="inline-flex min-h-11 items-center text-sm font-bold text-heritage-espresso hover:text-heritage-gold transition-colors"
                      >
-                        Heritage Exclusive Since 2020
+                        Heritage Exclusive Since 2016
                      </a>
                   </div>
                </div>

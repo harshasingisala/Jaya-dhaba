@@ -36,7 +36,7 @@ const sections = [
   },
   {
     title: "Contact Us",
-    body: "For privacy questions, contact Jaya Dhaba at 07386185821 or visit us at East Marredpally, Secunderabad.",
+    body: "For privacy questions, contact Jaya Dhaba at 73861 85823 or visit us at East Marredpally, Secunderabad.",
   },
 ];
 

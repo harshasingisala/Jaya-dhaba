@@ -97,9 +97,41 @@
           "value": "text/plain; charset=utf-8"
         }
       ]
+    },
+    {
+      "source": "/llms.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
     }
   ],
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "jayadhaba.online"
+        }
+      ],
+      "destination": "https://www.jayadhaba.online/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/location",
+      "permanent": true
+    }
   ]
 }

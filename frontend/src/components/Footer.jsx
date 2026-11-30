@@ -10,7 +10,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-16 pb-12 border-b border-[var(--text-main)]/5">
            <div className="space-y-6">
               <h2 className="text-3xl font-serif italic text-[var(--text-main)]" style={{ fontFamily: "'Playfair Display', serif" }}>Jaya <span className="text-[var(--text-accent)]">Dhaba</span></h2>
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--text-main)]/70">Heritage Excellence Since 1995</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--text-main)]/70">Heritage Excellence Since 2016</p>
               <div className="flex items-center gap-3">
                  <div className="px-3 py-1 border border-green-600/30 rounded-md">
                     <span className="text-[8px] font-black text-green-800 uppercase tracking-widest">100% Halal Verified</span>
@@ -26,16 +26,16 @@ export default function Footer() {
               </div>
               <div className="space-y-2">
                  <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--text-main)]">Contact</h3>
-                 <a href="tel:+917386185821" className="inline-flex min-h-11 items-center text-sm text-[var(--text-main)]/75 hover:text-[var(--text-accent)] transition-colors">+91 73861 85821</a>
+                 <a href="tel:+917386185823" className="inline-flex min-h-11 items-center text-sm text-[var(--text-main)]/75 hover:text-[var(--text-accent)] transition-colors">+91 73861 85823</a>
               </div>
            </div>
 
            <div className="space-y-6">
               <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--text-main)]">Location</h3>
               <p className="text-sm text-[var(--text-main)]/75 leading-relaxed font-medium max-w-xs">
-                 East Marredpally, Secunderabad, Telangana 500026
+                 10-3-152, Next to Deccan Club, East Marredpally, Secunderabad, Telangana 500026
               </p>
-              <a href="https://share.google/6efBsQaOasTY9Tnvt" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[9px] font-black uppercase tracking-widest text-[var(--text-main)] border-b border-[var(--text-main)]/30">Heritage Exclusive Since 2020</a>
+              <a href="https://share.google/6efBsQaOasTY9Tnvt" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[9px] font-black uppercase tracking-widest text-[var(--text-main)] border-b border-[var(--text-main)]/30">Heritage Exclusive Since 2016</a>
            </div>
         </div>
 

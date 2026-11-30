@@ -26,7 +26,7 @@ export default function HeroCinematic() {
     <section ref={ref} style={{ height: "200svh", position: "relative" }}>
       <div style={{ position: "sticky", top: 0, height: "100svh", display: "grid", gridTemplateColumns: "1.1fr 0.9fr", alignItems: "center", padding: "70px 80px" }}>
         <div style={{ maxWidth: 560, position: "relative", zIndex: 2 }}>
-          <div className="small-label" style={{ marginBottom: 18 }}>Premium heritage restaurant · Since 1995</div>
+          <div className="small-label" style={{ marginBottom: 18 }}>Premium heritage restaurant · Since 2016</div>
           <h1 className="hero-title title-display" style={{ fontSize: 64, lineHeight: "72px", margin: 0 }}>
             Where Heritage Meets <br />
             <span style={{ background: "linear-gradient(90deg, var(--accent), var(--gold))", WebkitBackgroundClip: "text", color: "transparent" }}>Golden Hour</span>

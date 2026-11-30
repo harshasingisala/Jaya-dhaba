@@ -797,7 +797,7 @@ export default function TableMenu() {
             </li>
             <li className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-orange-600 shrink-0" />
-              Order will be served in 15–20 minutes
+              Order will be served in 15 to 20 minutes
             </li>
             <li className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-orange-600 shrink-0" />

@@ -17,13 +17,13 @@ export default function Info() {
                  </div>
                  <div className="group">
                    <h3 className="text-heritage-espresso/70 text-[10px] font-black uppercase tracking-[0.3em] mb-4">Direct Communication</h3>
-                   <p className="text-lg font-bold text-heritage-espresso">+91 73861 85821</p>
+                   <p className="text-lg font-bold text-heritage-espresso">+91 73861 85823</p>
                    <p className="text-sm font-medium text-heritage-espresso/70 italic mt-1">owner@jayadhaba.com</p>
                  </div>
                  <div className="group">
                    <h3 className="text-heritage-espresso/70 text-[10px] font-black uppercase tracking-[0.3em] mb-4">Kitchen Traditions</h3>
                    <p className="text-lg font-bold text-heritage-espresso">Open Daily</p>
-                   <p className="text-sm font-medium text-heritage-espresso/70 italic font-serif mt-1">11:00 AM – 11:30 PM (Noon - Midnight Weekends)</p>
+                   <p className="text-sm font-medium text-heritage-espresso/70 italic font-serif mt-1">11 AM to 11 PM</p>
                  </div>
               </div>
            </div>
@@ -36,7 +36,7 @@ export default function Info() {
                 className="w-full min-h-[500px] rounded-[3.5rem] bg-heritage-espresso text-white flex flex-col items-center justify-center gap-6 text-center px-8 hover:bg-heritage-gold transition-all duration-500"
               >
                 <span className="text-[10px] font-black uppercase tracking-[0.35em] text-white/85">Open Google Maps</span>
-                <span className="text-4xl md:text-5xl font-serif italic">Heritage Exclusive Since 2020</span>
+                <span className="text-4xl md:text-5xl font-serif italic">Heritage Exclusive Since 2016</span>
               </a>
            </div>
         </div>
