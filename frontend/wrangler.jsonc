@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers static site. Dashboard "Root directory" must be: frontend
+  "name": "jaya-dhaba",
+  "compatibility_date": "2026-11-01",
+  // Build before every deploy, so raw source files are never published.
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

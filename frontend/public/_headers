@@ -32,3 +32,7 @@ https://:project.pages.dev/*
 
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
+
+# Keep the free *.workers.dev addresses out of search results.
+https://:project.:account.workers.dev/*
+  X-Robots-Tag: noindex
