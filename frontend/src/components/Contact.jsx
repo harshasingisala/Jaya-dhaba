@@ -89,7 +89,7 @@ export default function Contact() {
                <span className="text-heritage-gold font-black uppercase tracking-[0.6em] text-[10px] block">Connect With Us</span>
                <h2 className="text-5xl md:text-7xl font-serif italic text-heritage-espresso leading-[0.9]">Enquire for <br/> <span className="text-heritage-gold">Events</span></h2>
                <p className="text-lg text-heritage-espresso/75 font-medium leading-relaxed italic max-w-md">
-                 Whether it's a grand heritage wedding, a masterclass, or a private culinary evening, our team is ready to curate your story.
+                 Planning a party or function? Ask us about catering.
                </p>
             </div>
 

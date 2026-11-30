@@ -35,7 +35,7 @@ export default function Footer() {
               <p className="text-sm text-[var(--text-main)]/75 leading-relaxed font-medium max-w-xs">
                  10-3-152, Next to Deccan Club, East Marredpally, Secunderabad, Telangana 500026
               </p>
-              <a href="https://share.google/6efBsQaOasTY9Tnvt" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[9px] font-black uppercase tracking-widest text-[var(--text-main)] border-b border-[var(--text-main)]/30">Heritage Exclusive Since 2016</a>
+              <a href="https://share.google/6efBsQaOasTY9Tnvt" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-[9px] font-black uppercase tracking-widest text-[var(--text-main)] border-b border-[var(--text-main)]/30">Serving Marredpally Since 2016</a>
            </div>
         </div>
 
