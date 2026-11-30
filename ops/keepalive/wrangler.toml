@@ -1,0 +1,10 @@
+name = "jaya-dhaba-keepalive"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[vars]
+HEALTH_URL = "https://api.jayadhaba.online/api/health"
+
+[triggers]
+crons = ["*/10 * * * *"]
