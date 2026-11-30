@@ -10,7 +10,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-16 pb-12 border-b border-[var(--text-main)]/5">
            <div className="space-y-6">
               <h2 className="text-3xl font-serif italic text-[var(--text-main)]" style={{ fontFamily: "'Playfair Display', serif" }}>Jaya <span className="text-[var(--text-accent)]">Dhaba</span></h2>
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--text-main)]/70">Heritage Excellence Since 2016</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[var(--text-main)]/70">Serving Marredpally Since 2016</p>
               <div className="flex items-center gap-3">
                  <div className="px-3 py-1 border border-green-600/30 rounded-md">
                     <span className="text-[8px] font-black text-green-800 uppercase tracking-widest">100% Halal Verified</span>

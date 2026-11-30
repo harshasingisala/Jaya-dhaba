@@ -36,7 +36,7 @@ export default function Info() {
                 className="w-full min-h-[500px] rounded-[3.5rem] bg-heritage-espresso text-white flex flex-col items-center justify-center gap-6 text-center px-8 hover:bg-heritage-gold transition-all duration-500"
               >
                 <span className="text-[10px] font-black uppercase tracking-[0.35em] text-white/85">Open Google Maps</span>
-                <span className="text-4xl md:text-5xl font-serif italic">Heritage Exclusive Since 2016</span>
+                <span className="text-4xl md:text-5xl font-serif italic">Serving Marredpally Since 2016</span>
               </a>
            </div>
         </div>

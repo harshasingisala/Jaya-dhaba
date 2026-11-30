@@ -31,18 +31,18 @@ export default function AboutOwner() {
               className="text-4xl md:text-5xl font-bold leading-tight"
               style={{ fontFamily: "'Playfair Display', serif", color: 'var(--brown-brand)' }}
             >
-              Heritage Restored by Hand
+              Our Dhaba in East Marredpally
             </h2>
             
             <div className="space-y-6 text-base md:text-lg text-gray-800 leading-relaxed font-medium">
               <p>
-                In the heart of the kitchen, amidst the aroma of roasting spices and the whistle of the handi, stands the architect of our flavor. More than just an owner, he is the keeper of the Jaya Dhaba legacy and high-tracked Halal Certification.
+                Jaya Dhaba has been serving East Marredpally since 2016. You will find us next to Deccan Club in Teachers Colony, Secunderabad, open every day from 11 AM to 11 PM.
               </p>
               <p>
-                The Dhaba reflects his dedication to authentic Hyderabadi flavor and home-style hospitality. Every grain of our signature Biryani and every spice in our curries is a testament to this commitment.
+                Our food is 100% halal. People come for chicken 65, biryani, butter chicken with butter roti, and we have vegetarian dishes too, including paneer biryani.
               </p>
               <p>
-                When you eat here, you aren't just a customer; you are a guest in his home, experiencing authentic certifications designated by Jaya Dhaba.
+                Eat with us, or order home. Delivery is free above ₹300 in nearby areas, and we are also on Zomato and Swiggy.
               </p>
             </div>
           </div>
