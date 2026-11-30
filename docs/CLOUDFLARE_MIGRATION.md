@@ -3,6 +3,11 @@
 The website moves to Cloudflare Pages. The Flask API stays on Render
 (`api.jayadhaba.online`): Pages serves static files and cannot run Flask.
 
+> **Using a Workers project instead of Pages?** `wrangler.jsonc` in the repository
+> root configures it. Keep Root directory `/`, no Build command, Deploy command
+> `npx wrangler deploy`. Add the variables below as **build** variables.
+> Skip the "Create the Pages project" table.
+
 ## 1. Create the Pages project
 Cloudflare dashboard > Workers & Pages > Create > Pages > Connect to Git >
 `harshasingisala/Jaya-dhaba`.

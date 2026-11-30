@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers static site, built from the repository root.
+  "name": "jaya-dhaba",
+  "compatibility_date": "2026-11-01",
+  // Install and build before every deploy, so raw source files are never published.
+  "build": { "command": "npm --prefix frontend ci && npm --prefix frontend run build" },
+  "assets": {
+    "directory": "./frontend/dist",
+    "not_found_handling": "404-page"
+  }
+}
