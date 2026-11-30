@@ -259,7 +259,7 @@ export default function OrderTracking() {
 
       <div className="mt-12 text-center">
         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-heritage-espresso/20">
-          Need assistance? Connect with Sunil Behera at +91 73861 85821
+          Need assistance? Connect with Sunil Behera at +91 73861 85823
         </p>
       </div>
     </div>

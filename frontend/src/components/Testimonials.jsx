@@ -2,9 +2,9 @@ import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
 const reviews = [
-  { text: "The most authentic biryani in Hyderabad. The saffron aroma truly captures the essence of heritage.", author: "Rahul Singh" },
-  { text: "A premium dining experience that respects tradition while embracing modern hospitality.", author: "Priya Rao" },
-  { text: "Seamless ordering app. The real-time tracking is a game-changer for my Sunday lunch.", author: "Amit V." }
+  { text: "They serve the best chicken 65 and best biryani I have tasted in a long time. The friendly staff took great care of us, and the clean environment made the entire experience wonderful.", author: "Raju Potharaju · Google" },
+  { text: "Paneer Biryani excellent great taste… Delivery on time thank you so much", author: "Ritesh Jha · Google" },
+  { text: "Biryani and starters are nice for non veg lovers.", author: "Manish K · Google" }
 ];
 
 export default function Testimonials() {
@@ -18,9 +18,9 @@ export default function Testimonials() {
                {[1,2,3,4,5].map(i => <Sparkles key={i} size={14} fill="currentColor" />)}
             </div>
             <div className="flex items-center gap-3">
-               <span className="text-3xl font-serif italic text-heritage-espresso">4.9/5</span>
+               <span className="text-3xl font-serif italic text-heritage-espresso">4.2/5</span>
                <div className="h-4 w-px bg-heritage-espresso/10" />
-               <span className="text-[10px] font-black uppercase tracking-[0.3em] text-heritage-espresso/70">Google Heritage Rating</span>
+               <span className="text-[10px] font-black uppercase tracking-[0.3em] text-heritage-espresso/70">Google Rating</span>
             </div>
          </div>
          <h2 className="text-4xl md:text-5xl font-serif italic text-heritage-espresso leading-tight">Voices of Heritage</h2>

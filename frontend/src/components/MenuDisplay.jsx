@@ -94,7 +94,7 @@ export default function MenuDisplay() {
             </li>
             <li className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-heritage-gold shrink-0" />
-              Order will be served in 15–20 minutes
+              Order will be served in 15 to 20 minutes
             </li>
             <li className="flex items-center gap-2">
               <span className="h-1.5 w-1.5 rounded-full bg-heritage-gold shrink-0" />

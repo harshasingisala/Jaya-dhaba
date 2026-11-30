@@ -40,6 +40,17 @@ function applyHelmetChildren(children) {
     nextNodes.push(element);
   });
 
+  // Drop the prerendered copy of any tag we are about to manage, so a page
+  // never carries two canonicals or a previous route's description.
+  nextNodes.forEach((next) => {
+    const attr = ['name', 'property', 'rel'].find((a) => next.hasAttribute(a));
+    if (!attr || !['META', 'LINK'].includes(next.tagName)) return;
+    if (attr === 'rel' && next.getAttribute('rel') !== 'canonical') return;
+    document.head
+      .querySelectorAll(`${next.tagName.toLowerCase()}[${attr}="${next.getAttribute(attr)}"]`)
+      .forEach((node) => node.remove());
+  });
+
   document.head.querySelectorAll(managedSelector).forEach((node) => node.remove());
   nextNodes.forEach((node) => document.head.appendChild(node));
 }

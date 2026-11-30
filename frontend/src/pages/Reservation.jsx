@@ -140,7 +140,7 @@ export default function Reservation() {
                   </div>
                   <div>
                      <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-main)]/40 mb-1 font-sans">Our Location</p>
-                     <p className="text-sm font-bold text-[var(--text-main)]/80 font-sans">East Marredpally, Secunderabad, Telangana 500026</p>
+                     <p className="text-sm font-bold text-[var(--text-main)]/80 font-sans">10-3-152, Next to Deccan Club, East Marredpally, Secunderabad, Telangana 500026</p>
                   </div>
                </div>
                
@@ -150,7 +150,7 @@ export default function Reservation() {
                   </div>
                   <div>
                      <p className="text-[10px] font-black uppercase tracking-widest text-[var(--text-main)]/40 mb-1 font-sans">Direct Line</p>
-                     <p className="text-sm font-bold text-[var(--text-main)]/80 font-sans">+91 73861 85821</p>
+                     <p className="text-sm font-bold text-[var(--text-main)]/80 font-sans">+91 73861 85823</p>
                   </div>
                </div>
             </div>

@@ -11,7 +11,7 @@ export default function PageMeta({
 }) {
   const canonical = absoluteUrl(url || '/');
   const imageUrl = absoluteUrl(image);
-  const fullTitle = `${title} | Jaya Dhaba`;
+  const fullTitle = title.includes('Jaya Dhaba') ? title : `${title} | Jaya Dhaba`;
 
   return (
     <Helmet>

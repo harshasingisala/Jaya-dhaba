@@ -14,7 +14,7 @@ import ResponsiveImage from "./ResponsiveImage";
 const BIRYANI_IMAGE = "/hero.jpg";
 
 const TRUST_ITEMS = [
-  { icon: Clock,       label: "Open 11:00 AM – 11:00 PM" },
+  { icon: Clock,       label: "Open 11:00 AM to 11:00 PM" },
   { icon: Truck,       label: "Free Delivery > ₹300"      },
   { icon: CheckCircle, label: "100% Halal Certified"       },
 ];
@@ -44,7 +44,7 @@ export default function HeroContainer() {
         {/* Background image */}
         <ResponsiveImage
           src={BIRYANI_IMAGE}
-          alt="Signature Mutton Biryani in copper handi — Jaya Dhaba"
+          alt="Signature Mutton Biryani in copper handi: Jaya Dhaba"
           className="absolute inset-0 w-full h-full object-cover hero-bg"
           style={{ objectPosition: "40% center", willChange: "transform", scale: 1.2 }}
           loading="eager"
@@ -74,7 +74,7 @@ export default function HeroContainer() {
               className="mobile-hero-kicker premium-hero-kicker uppercase tracking-[0.25em] text-[11px] font-bold mb-5"
               style={{ color: "#F6C453" }}
             >
-              Est. 1995 · East Marredpally
+              Est. 2016 · East Marredpally
             </p>
 
             <h1
@@ -85,9 +85,9 @@ export default function HeroContainer() {
                 whiteSpace: "pre-line",
               }}
             >
-              Heritage Restored.
+              Taste of Marredpally,
               <br />
-              Flavor Perfected.
+              Dhaba Style.
             </h1>
 
             <p

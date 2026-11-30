@@ -68,7 +68,7 @@ export default function GlobalErrorBoundary({ error, resetErrorBoundary }) {
                <RefreshCcw size={16} /> Refresh Now
             </button>
             <a 
-               href={isAdmin ? '/admin/login' : 'tel:+917386185821'}
+               href={isAdmin ? '/admin/login' : 'tel:+917386185823'}
                className="flex items-center gap-4 border border-heritage-espresso/20 text-heritage-espresso px-10 py-5 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-white transition-all"
             >
                {isAdmin ? <Home size={16} /> : null}

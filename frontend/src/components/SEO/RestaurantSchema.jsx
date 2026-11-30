@@ -4,7 +4,8 @@ import { RESTAURANT, SITE_URL, absoluteUrl } from './seoConfig';
 export function buildRestaurantSchema() {
   return {
     '@context': 'https://schema.org',
-    '@type': ['Restaurant', 'LocalBusiness'],
+    '@type': 'Restaurant',
+    '@id': `${SITE_URL}/#restaurant`,
     name: RESTAURANT.name,
     description: RESTAURANT.description,
     url: SITE_URL,
@@ -33,7 +34,6 @@ export function buildRestaurantSchema() {
       },
     ],
     menu: absoluteUrl('/menu'),
-    reservations: absoluteUrl('/reservations'),
     sameAs: [RESTAURANT.mapUrl],
   };
 }

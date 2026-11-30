@@ -6,12 +6,16 @@ import { pipeline } from 'node:stream/promises';
 import { createBrotliCompress, createGzip } from 'node:zlib';
 import react from '@vitejs/plugin-react';
 import { build, loadEnv } from 'vite';
+import { publicPages } from './prerender-pages.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const mode = process.env.NODE_ENV === 'development' ? 'development' : 'production';
 const env = loadEnv(mode, root, '');
 const apiProxyTarget = env.VITE_API_URL;
+const ga4Id = env.VITE_GA4_ID || 'G-PLACEHOLDER';
+const siteUrl = 'https://www.jayadhaba.online';
 
+console.log('⚡ Building client assets with Vite...');
 await build({
   configFile: false,
   root,
@@ -71,63 +75,121 @@ await build({
   },
 });
 
-const siteUrl = 'https://www.jayadhaba.online';
-const publicPages = [
-  {
-    path: '/',
-    title: 'Jaya Dhaba | Authentic Indian Restaurant in Secunderabad',
-    description: 'Jaya Dhaba - Heritage Restored. Flavor Perfected. Authentic Indian dining in East Marredpally, Secunderabad. Open 11 AM - 11 PM daily.',
-  },
-  {
-    path: '/menu',
-    title: 'Menu | Jaya Dhaba',
-    description: 'Explore the full menu at Jaya Dhaba, Secunderabad. Fresh Indian cuisine and traditional recipes for dine-in and takeaway.',
-  },
-  {
-    path: '/reservations',
-    title: 'Reserve a Table | Jaya Dhaba',
-    description: 'Book a table at Jaya Dhaba, East Marredpally, Secunderabad. Easy online reservations, open 11 AM - 11 PM.',
-  },
-  {
-    path: '/contact',
-    title: 'Contact and Location | Jaya Dhaba',
-    description: 'Find Jaya Dhaba at East Marredpally, Secunderabad. Call +91 73861 85821. Open daily 11 AM - 11 PM.',
-  },
-  {
-    path: '/terms',
-    title: 'Terms of Service | Jaya Dhaba',
-    description: 'Terms of service for Jaya Dhaba restaurant, Secunderabad.',
-  },
-  {
-    path: '/privacy',
-    title: 'Privacy Policy | Jaya Dhaba',
-    description: 'Privacy policy for Jaya Dhaba restaurant, Secunderabad. How we collect and use your data.',
-  },
-];
-
-function withPageMetadata(html, page) {
-  const canonical = `${siteUrl}${page.path === '/' ? '/' : page.path}`;
-  const meta = `    <meta name="robots" content="index, follow" />\n    <link rel="canonical" href="${canonical}" />\n`;
-  return html
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${page.title}</title>`)
-    .replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${page.description}" />`)
-    .replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${page.title}" />`)
-    .replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${page.description}" />`)
-    .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${canonical}" />`)
-    .replace(/    <meta name="theme-color"/, `${meta}    <meta name="theme-color"`);
-}
-
+console.log('⚡ Prerendering static HTML for SEO pages...');
 const outputRoot = path.join(root, 'dist');
 const baseHtml = await fs.readFile(path.join(outputRoot, 'index.html'), 'utf8');
-for (const page of publicPages) {
-  const destination = page.path === '/'
-    ? path.join(outputRoot, 'index.html')
-    : path.join(outputRoot, page.path.slice(1), 'index.html');
-  await fs.mkdir(path.dirname(destination), { recursive: true });
-  await fs.writeFile(destination, withPageMetadata(baseHtml, page), 'utf8');
+
+// Extract scripts, stylesheets, and modulepreloads emitted by Vite
+const assetScriptsMatch = baseHtml.match(/<script type="module" crossorigin src="\/assets\/[^"]+"><\/script>/i);
+const assetScripts = assetScriptsMatch ? assetScriptsMatch[0] : '';
+
+const assetStylesMatch = baseHtml.match(/<link rel="stylesheet" crossorigin href="\/assets\/[^"]+">/i);
+const assetStyles = assetStylesMatch ? assetStylesMatch[0] : '';
+
+const modulePreloads = [...baseHtml.matchAll(/<link rel="modulepreload"[^>]+>/g)]
+  .map((m) => m[0])
+  .join('\n    ');
+
+function buildPageHtml(page) {
+  const canonical = `${siteUrl}${page.path === '/' ? '/' : page.path}`;
+  const robots = page.robots || 'index, follow, max-image-preview:large';
+  const schemasHtml = (page.schemas || [])
+    .map((s) => `    <script type="application/ld+json">\n${typeof s === 'string' ? s : JSON.stringify(s, null, 2)}\n    </script>`)
+    .join('\n');
+
+  return `<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>${page.title}</title>
+    
+    <meta name="description" content="${page.description}" />
+    <link rel="canonical" href="${canonical}" />
+    <meta name="robots" content="${robots}" />
+    <meta name="geo.region" content="IN-TG" />
+    <meta name="geo.placename" content="East Marredpally, Secunderabad" />
+
+    <!-- Open Graph (property="og:...") -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Jaya Dhaba" />
+    <meta property="og:title" content="${page.title}" />
+    <meta property="og:description" content="${page.description}" />
+    <meta property="og:url" content="${canonical}" />
+    <meta property="og:image" content="https://www.jayadhaba.online/og-image.jpg" />
+    <meta property="og:locale" content="en_IN" />
+
+    <!-- Twitter Cards (name="twitter:...") -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${page.title}" />
+    <meta name="twitter:description" content="${page.description}" />
+    <meta name="twitter:image" content="https://www.jayadhaba.online/og-image.jpg" />
+
+    <!-- Preconnect & Preloads -->
+    <link rel="preconnect" href="https://www.google.com" />
+    <link rel="preload" as="image" href="/assets/optimized/hero-960.webp" imagesrcset="/assets/optimized/hero-320.webp 320w, /assets/optimized/hero-480.webp 480w, /assets/optimized/hero-640.webp 640w, /assets/optimized/hero-960.webp 960w" imagesizes="100vw" fetchpriority="high" />
+
+    <!-- Custom Favicon Manifest -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/images/logo.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/logo.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#2D241E" />
+
+    <!-- Google Analytics (GA4) + Click Tracking -->
+    ${ga4Id && !ga4Id.includes('PLACEHOLDER') ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${ga4Id}"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', '${ga4Id}');
+      document.addEventListener('click', function (e) {
+        var el = e.target.closest('[data-event]');
+        if (el && window.gtag) gtag('event', el.getAttribute('data-event'), {page_path: location.pathname});
+      });
+    </script>` : ''}
+
+    <!-- Structured Data (JSON-LD) -->
+${schemasHtml}
+
+    <!-- Compiled Styles & Module Scripts -->
+    ${assetScripts}
+    ${modulePreloads}
+    ${assetStyles}
+  </head>
+  <body>
+    <div id="root">${page.renderBodyHtml ? page.renderBodyHtml() : ''}</div>
+  </body>
+</html>`;
 }
 
-const compressibleExtensions = new Set(['.js', '.css', '.html', '.json', '.svg']);
+for (const page of publicPages) {
+  const pageHtml = buildPageHtml(page);
+
+  if (page.path === '/') {
+    await fs.writeFile(path.join(outputRoot, 'index.html'), pageHtml, 'utf8');
+  } else if (page.path === '/404') {
+    await fs.writeFile(path.join(outputRoot, '404.html'), pageHtml, 'utf8');
+    const folder = path.join(outputRoot, '404');
+    await fs.mkdir(folder, { recursive: true });
+    await fs.writeFile(path.join(folder, 'index.html'), pageHtml, 'utf8');
+  } else {
+    const slug = page.path.slice(1);
+    // Write directory/index.html
+    const dirDestination = path.join(outputRoot, slug, 'index.html');
+    await fs.mkdir(path.dirname(dirDestination), { recursive: true });
+    await fs.writeFile(dirDestination, pageHtml, 'utf8');
+
+    // Write clean slug.html
+    const fileDestination = path.join(outputRoot, `${slug}.html`);
+    await fs.writeFile(fileDestination, pageHtml, 'utf8');
+  }
+}
+
+console.log(`✅ Prerendered ${publicPages.length} SEO pages with real HTML text, H1, NAP & JSON-LD!`);
+
+console.log('⚡ Compressing static assets with gzip and brotli...');
+const compressibleExtensions = new Set(['.js', '.css', '.html', '.json', '.svg', '.xml', '.txt']);
 
 async function compressAssets(directory) {
   const entries = await fs.readdir(directory, { withFileTypes: true });
@@ -146,3 +208,4 @@ async function compressAssets(directory) {
 }
 
 await compressAssets(outputRoot);
+console.log('✅ Asset compression complete.');

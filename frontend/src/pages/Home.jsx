@@ -73,12 +73,12 @@ export default function Home() {
     : pathname === "/contact"
       ? {
           title: "Contact & Location",
-          description: "Find Jaya Dhaba at East Marredpally, Secunderabad. Call 07386185821. Open daily 11 AM - 11 PM.",
+          description: "Find Jaya Dhaba at East Marredpally, Secunderabad. Call 73861 85823. Open daily 11 AM - 11 PM.",
           url: "/contact",
         }
       : {
-          title: "Authentic Indian Restaurant in Secunderabad",
-          description: "Jaya Dhaba - Heritage Restored. Flavor Perfected. Authentic Indian dining in East Marredpally, Secunderabad. Open 11 AM - 11 PM daily.",
+          title: "Jaya Dhaba Marredpally | Halal Dhaba in Secunderabad",
+          description: "Halal dhaba and restaurant in East Marredpally, Secunderabad since 2016. Biryani, chicken 65, butter chicken and fish. Open 11 AM to 11 PM. Call 73861 85823.",
           url: "/",
       };
 
